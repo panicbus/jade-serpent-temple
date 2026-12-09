@@ -1,0 +1,14 @@
+{
+  "name": "jade-serpent-temple",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Third-person 3D Maya temple escape game for phone browsers",
+  "type": "module",
+  "scripts": {
+    "test": "node tests/smoke.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0",
+    "three": "0.149.0"
+  }
+}
