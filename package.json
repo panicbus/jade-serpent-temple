@@ -5,10 +5,18 @@
   "description": "Third-person 3D Maya temple escape game for phone browsers",
   "type": "module",
   "scripts": {
-    "test": "node tests/smoke.mjs"
+    "check": "node scripts/check-inline.mjs",
+    "test": "node tests/smoke.mjs",
+    "prepare": "husky"
   },
   "devDependencies": {
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0",
     "playwright": "^1.49.0",
     "three": "0.149.0"
+  },
+  "lint-staged": {
+    "*.html": "node scripts/check-inline.mjs",
+    "*.{js,mjs}": "node --check"
   }
 }

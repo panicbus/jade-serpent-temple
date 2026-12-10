@@ -25,3 +25,10 @@ npm test
 ```
 
 `tests/smoke.mjs` plays a full round on a 390×844 phone viewport: block and gate, dart and spike deaths, respawn, pillars, mirrors, idol, chase and win.
+
+## Commit hooks
+
+`npm install` sets up a Husky pre-commit hook that runs:
+
+- lint-staged: `npm run check` on staged HTML (syntax-checks the game's inline script) and `node --check` on staged JS. There is no TypeScript, so this stands in for a typecheck.
+- gitleaks on staged changes. Install it first (`brew install gitleaks` on a Mac).
