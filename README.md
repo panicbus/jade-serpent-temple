@@ -1,12 +1,12 @@
 # Jade Serpent Temple
 
-A third-person 3D adventure about a stopped sun, made to play in a phone browser. You escape a Maya temple with a jade idol, find out that taking it has stopped the day, and set out to put things right. The plan is a prologue and four temples of five levels each. The prologue and the first temple are built.
+A third-person 3D adventure about a stopped sun, made to play in a phone browser. You escape a Maya temple with a jade idol, find out that taking it has stopped the day, and set out to put things right. There is a prologue and four temples of five levels each.
 
 ![Three moments from a playthrough: crossing the spike pit, bending sunlight with bronze mirrors, and reaching the jungle](docs/screenshots.jpg)
 
-## The story so far
+## The levels
 
-The full plot, including the temples still to come, is in [docs/story.md](docs/story.md). It gives away the ending.
+The full plot is in [docs/story.md](docs/story.md). It gives away the ending.
 
 ### Prologue: Jade Serpent Temple
 
@@ -22,7 +22,29 @@ The full plot, including the temples still to come, is in [docs/story.md](docs/s
 4. **The Sluice Keeper's Room.** Drain the room, find what the water was hiding, and flood it again.
 5. **The Rain Stone.** Take the stone and climb faster than the water.
 
-Temples 2 to 4 (House of Night, House of Fire, House of Sky) are planned and show on the title screen as not built yet.
+### Temple 2: House of Night
+
+1. **The Unlit Hall.** Your torch burns down. Get from brazier to brazier and light all five.
+2. **The Listening Floor.** Tap each stone to hear whether it is solid or hollow.
+3. **The Star Room.** Turn three star rings with wheels that each move more than one, then get past darts and gaps.
+4. **The Two Shadows.** Pale slabs and dark slabs take turns being solid. First you ring the bells, then they swap by themselves.
+5. **The Night Stone.** The lights go out and the bats come. Follow the blue lights.
+
+### Temple 3: House of Fire
+
+1. **The Kiln Gate.** Carry a dying flame across lava to three kilns.
+2. **The Swinging Hall.** Nine blades over a narrow causeway.
+3. **The Counterweights.** Make the weights add up to the number on the scale.
+4. **The Furnace Floor.** Tiles heat in waves. Walk behind the heat.
+5. **The Fire Stone.** Climb out ahead of rising lava.
+
+### Temple 4: House of Sky
+
+1. **The Long Stair.** Climb through gusts that push from alternating sides.
+2. **The Broken Bridge.** Ride what still moves, then bend sunlight onto a door.
+3. **The Hall of Four Stones.** One lock from each of the other houses.
+4. **The Voice at the Door.** Someone on the other side gives you clues to the pillars.
+5. **The Count of Days.** Put the stones back in order.
 
 ## Saving
 
@@ -45,7 +67,7 @@ The camera drifts back behind you while you run forward, so you can play one-thu
 
 - Checkpoints at each chamber and trap. Dying costs a few seconds, not the run.
 - A hint for every objective, written to nudge rather than solve.
-- Pages of a lost explorer's journal to find, one in each House of Rain level.
+- Pages of a lost explorer's journal to find, most levels have one.
 - A running time and death count for each temple.
 - Bloom on torches and light beams. The game drops to simpler graphics by itself if frames run slow, and the pause menu has a manual setting.
 - Torchlight that flickers, dust in the air, ambient drips, and sounds for stone, darts and the boulder.
@@ -71,7 +93,7 @@ npx playwright install chromium   # first time only
 npm test
 ```
 
-`npm test` runs `tests/smoke.mjs`, in which a small bot plays the whole game on a 390×844 phone viewport. It solves every puzzle, rides the rafts, dies on purpose to check respawning, and tests saving, continuing and restarting. It drives the game at a fixed 1/30 s step, so results don't depend on how fast the test browser renders. Run it with `SHOTS=some/folder` to save screenshots as it goes.
+`npm test` runs `tests/smoke.mjs`, in which a small bot plays every level on a 390×844 phone viewport. It solves every puzzle, makes every jump, dies on purpose to check respawning, and tests saving, continuing and restarting. It drives the game at a fixed 1/30 s step, so results don't depend on how fast the test browser renders. The suite runs in four parts side by side; `PART=rain`, `night`, `fire` or `sky` runs one. Run it with `SHOTS=some/folder` to save screenshots as it goes.
 
 The test uses a hook the game exposes on `window.__jst` to teleport the player and step the simulation. Anyone with the browser console can use it too, so remove it before a release where best times matter.
 
@@ -96,7 +118,7 @@ Inside `index.html`, the script runs in this order: renderer, procedural texture
 
 ### Adding a level
 
-A level is one function that calls the kits (`hall`, `passage`, `stone`, `mover`, `raft`, `water`, `wheel`, `drums`, `channels`, `calendar`, `mirrorRoom`, `blockAndPlate`, `dartRow` and so on), sets `L.exit`, and returns the starting position. Add it to `levels` on its temple in `TEMPLES`. Everything a level creates is freed when the next one loads, so only one is in memory at a time.
+A level is one function that calls the kits (`hall`, `passage`, `stone`, `mover`, `raft`, `water`, `wheel`, `drums`, `channels`, `calendar`, `mirrorRoom`, `blockAndPlate`, `dartRow`, `torchBurn`, `brazier`, `listenFloor`, `starRings`, `phases`, `chaser`, `blade`, `scales`, `furnace`, `wind`, `clueLock` and so on), sets `L.exit`, and returns the starting position. Add it to `levels` on its temple in `TEMPLES`. Everything a level creates is freed when the next one loads, so only one is in memory at a time.
 
 ### Tuning
 
@@ -108,13 +130,16 @@ A level is one function that calls the kits (`hall`, `passage`, `stone`, `mover`
 | Dart volley period | `per` in `dartRow()` | 1.86 s |
 | Crumbling stone delay | `t>.75` in `stone()` | 0.75 s |
 | Depth that drowns you | `dp>1.2` in `water()` | 1.2 m |
+| How long the torch lasts | `torchBurn()` in `night1()` and `fire1()` | 12 s, 11 s |
+| Lava speed in The Fire Stone | `lava(...)` in `fire5()` | 0.55 m/s |
+| Bat speed | `chaser(...)` in `night5()` | 3.2 m/s |
 | Flood speed in The Rain Stone | `water(...)` in `rain5()` | 0.36 m/s |
 
 The boulder is only slightly slower than you, so a player who never stops escapes with about 2 m to spare. Hesitating gets you caught.
 
 ## Known gaps
 
-- The prologue was played through on an iPhone before the move to Three.js 0.188. The new version and the House of Rain have only been played by the test bot so far.
+- The prologue and part of the House of Rain have been played by hand on a phone. The Houses of Night, Fire and Sky have only been played by the test bot so far.
 - Not yet tested on Android or on older phones.
 
 ## Credits

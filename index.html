@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#140d08">
 <title>Jade Serpent Temple</title>
-<meta name="claude:search" content="A third-person 3D escape game set inside a Maya temple, made for phones. You steer an explorer with a thumbstick through three torch-lit chambers: push a stone block onto a pressure plate, dodge dart traps, read Maya numerals to turn glyph pillars, aim bronze mirrors to bounce sunlight, then outrun a rolling boulder. Similar to tomb-exploring adventure and puzzle platformer games.">
+<meta name="claude:search" content="A third-person 3D escape game set inside a Maya temple, made for phones. You steer an explorer with a thumbstick through a prologue and four temples: push a stone block onto a pressure plate, dodge dart traps, read Maya numerals to turn glyph pillars, aim bronze mirrors to bounce sunlight, then outrun a rolling boulder. Similar to tomb-exploring adventure and puzzle platformer games.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -66,6 +66,7 @@ body{font:15px/1.45 Inter,system-ui,sans-serif;color:var(--ink)}
 .panel .kan{border-left:3px solid var(--jade);padding-left:12px}
 #say{left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 150px);max-width:min(88vw,420px);background:rgba(12,34,27,.82);border:1px solid rgba(63,174,134,.55);border-radius:12px;padding:8px 14px;font-size:14px;opacity:0;transition:opacity .4s;pointer-events:none}
 #say b{color:#7fe0b8;font:400 15px Marcellus,Georgia,serif;margin-right:6px}
+#fuel{left:12px;top:calc(env(safe-area-inset-top) + 100px);width:110px;height:7px;border-radius:4px;background:rgba(0,0,0,.5);overflow:hidden;opacity:0;transition:opacity .3s;pointer-events:none}#fuel i{display:block;height:100%;width:100%;background:#ffb04a;transform-origin:left}
 .row{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin-top:8px;padding:6px 14px;border-radius:12px;border:1px solid rgba(233,214,176,.25);background:rgba(233,214,176,.08);color:var(--ink);font:600 15px Inter,sans-serif;text-align:left;cursor:pointer}
 .row small{margin-left:auto;font-weight:400;opacity:.75;white-space:nowrap}.row:disabled{opacity:.45;cursor:default}.row:focus-visible{outline:2px solid var(--jade);outline-offset:2px}
 .saved{font-size:13px;opacity:.75}
@@ -83,6 +84,7 @@ body{font:15px/1.45 Inter,system-ui,sans-serif;color:var(--ink)}
   <button class="rb" id="pauseB" aria-label="Pause">II</button>
 </div>
 <div class="hud" id="toast"></div>
+<div class="hud" id="fuel" role="img" aria-label="Torch remaining"><i></i></div>
 <div class="hud" id="say"></div>
 <div class="hud" id="card"><small id="cardS"></small><div id="cardT"></div></div>
 <div class="hud" id="jhint">Drag to move</div>
@@ -238,6 +240,9 @@ const vineT=spriteTex((g,w,h)=>{seed=5;for(let v=0;v<3;v++){let x=20+v*44;g.stro
 const grassT=(()=>{const [c,g]=mk(256,256);stoneBG(g,256,256,'#4b5f2a',3);seed=8;for(let i=0;i<500;i++){g.strokeStyle=rnd()<.5?'rgba(110,140,60,.5)':'rgba(40,60,20,.5)';g.lineWidth=1.5;const x=rnd()*256,y=rnd()*256;g.beginPath();g.moveTo(x,y);g.lineTo(x+(rnd()-.5)*5,y-6-rnd()*8);g.stroke()}return tex(c)})();
 
 const rippleT=(()=>{const [c,g]=mk(256,256);g.fillStyle='#808080';g.fillRect(0,0,256,256);seed=12;for(let i=0;i<70;i++){const x=rnd()*256,y=rnd()*256,r=14+rnd()*34;for(const ox of [-256,0,256])for(const oy of [-256,0,256])blot(g,x+ox,y+oy,r,i%2?'rgba(255,255,255,.28)':'rgba(0,0,0,.28)')}return tex(c,false)})();
+const lavaT=(()=>{const [c,g]=mk(256,256);g.fillStyle='#5a5a5a';g.fillRect(0,0,256,256);seed=17;for(let i=0;i<60;i++){const x=rnd()*256,y=rnd()*256,r=14+rnd()*30;for(const ox of [-256,0,256])for(const oy of [-256,0,256])blot(g,x+ox,y+oy,r,i%3?'rgba(0,0,0,.6)':'rgba(255,255,255,.7)')}return tex(c,false)})();
+const puffT=spriteTex((g,w)=>{seed=6;for(let i=0;i<26;i++){const x=w*(.25+rnd()*.5),y=w*(.35+rnd()*.3),q=w*(.1+rnd()*.14),r=g.createRadialGradient(x,y,0,x,y,q);r.addColorStop(0,'rgba(255,255,255,.4)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,w,w)}},256,256);
+const batG=(()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([0,0,-.08,.32,.06,-.02,0,0,.12, .32,.06,-.02,.24,0,.14,0,0,.12],3));return g})();
 const W=blockTex({seed:3,base:[156,134,100],var:34,rows:4,wmin:1.1,wmax:2.4,mortar:'#2a1f15',moss:34,cracks:10});
 const F=blockTex({seed:9,base:[126,108,84],var:30,rows:3,wmin:.9,wmax:1.4,mortar:'#1d150e',moss:16,cracks:14});
 const D=blockTex({seed:21,base:[112,99,82],var:22,rows:2,wmin:.8,wmax:1.2,mortar:'#1a130d',moss:10,cracks:6});
@@ -271,6 +276,14 @@ const M={
   rainCeil:MS({map:W.map,bumpMap:W.bump,bumpScale:BUMP,roughness:.8,color:0x5f7a70}),
   bronzeStone:MS({map:bigTex('moon','#a08048',PIG_JADE),roughness:.5,metalness:.35}),
   rainStone:MS({color:0x4fb8e8,roughness:.12,metalness:.1,emissive:0x1a6fa8,emissiveIntensity:1.6,flatShading:true}),
+  nightWall:MS({map:W.map,bumpMap:W.bump,bumpScale:BUMP,roughness:.8,color:0x6c7cc8}),nightFloor:MS({map:F.map,bumpMap:F.bump,bumpScale:BUMP,roughness:.7,color:0x6c7cc4}),nightCeil:MS({map:W.map,bumpMap:W.bump,bumpScale:BUMP,roughness:1,color:0x3c4684}),
+  fireWall:MS({map:W.map,bumpMap:W.bump,bumpScale:BUMP,roughness:.9,color:0xa8705c}),fireFloor:MS({map:F.map,bumpMap:F.bump,bumpScale:BUMP,roughness:.85,color:0xa87a66}),fireCeil:MS({map:W.map,bumpMap:W.bump,bumpScale:BUMP,roughness:1,color:0x6a4438}),
+  skyWall:MS({map:W.map,bumpMap:W.bump,bumpScale:BUMP,roughness:.95,color:0xfff6e4}),skyFloor:MS({map:F.map,bumpMap:F.bump,bumpScale:BUMP,roughness:.95,color:0xfff4e0}),skyCeil:MS({map:W.map,roughness:1}),
+  lava:MS({color:0x2a0a04,roughness:.7,emissive:0xff5216,emissiveIntensity:1.5,emissiveMap:lavaT}),
+  nightStone:MS({color:0x9a8cff,roughness:.12,emissive:0x4a38c8,emissiveIntensity:1.6,flatShading:true}),fireStone:MS({color:0xff7a30,roughness:.12,emissive:0xc83a08,emissiveIntensity:1.6,flatShading:true}),skyStone:MS({color:0xf2fbff,roughness:.1,emissive:0x9ad0f0,emissiveIntensity:1.1,flatShading:true}),
+  ringA:MS({color:0x2a3358,roughness:.5,metalness:.2}),ringB:MS({color:0x3c4878,roughness:.5,metalness:.2}),star:new THREE.MeshBasicMaterial({color:0xbfd0ff}),starGold:MS({color:0xf0c060,emissive:0xd89020,emissiveIntensity:1.2,roughness:.35,metalness:.4}),
+  phaseA:MS({color:0xe8ecff,emissive:0x8a9ae0,emissiveIntensity:.7,roughness:.4}),phaseB:MS({color:0x4a2a78,emissive:0x4a1c98,emissiveIntensity:.8,roughness:.4}),ghostA:new THREE.MeshBasicMaterial({color:0xaab8ff,transparent:true,opacity:.13,depthWrite:false}),ghostB:new THREE.MeshBasicMaterial({color:0x8a50e0,transparent:true,opacity:.16,depthWrite:false}),
+  bat:new THREE.MeshBasicMaterial({color:0x0a0812,side:THREE.DoubleSide}),blade:MS({color:0xc8ccd0,metalness:.9,roughness:.25,side:THREE.DoubleSide}),
   log:MS({color:0x6b4a2c,roughness:.85}),rope:MS({color:0xb09a68,roughness:1}),
   paper:MS({color:0xf0e2bf,roughness:.8,side:THREE.DoubleSide,emissive:0x6a5a34,emissiveIntensity:.6})
 };
@@ -402,12 +415,13 @@ function raft(wt,x,z,{w=2.4,dx=0,dz=0,per=7,ph=0,rest=-99}={}){
   return carrier(m,p=>{const s=Math.sin(S.time*TAU/per+ph);p.set(x+dx*s,Math.max(rest+.15,wt.y+.05+Math.sin(S.time*1.6+z)*.03),z+dz*s)});
 }
 /* a body of water over a rectangle. Set target to move the surface. Deeper than your chest and you drown */
-function water(x0,x1,z0,z1,y,rate=.5){
+function water(x0,x1,z0,z1,y,rate=.5,hot=false){
   const g=new THREE.PlaneGeometry(x1-x0,z1-z0),uv=g.attributes.uv;for(let i=0;i<4;i++)uv.setXY(i,uv.getX(i)*(x1-x0)/5,uv.getY(i)*(z1-z0)/5);
-  const m=add(mesh(g,M.water),(x0+x1)/2,y,(z0+z1)/2);m.rotation.x=-Math.PI/2;
+  const m=add(mesh(g,hot?M.lava:M.water),(x0+x1)/2,y,(z0+z1)/2);m.rotation.x=-Math.PI/2;
   const w=ent({y,target:y,rate,hold:0,cy:y,ct:y,in:()=>P.x>x0&&P.x<x1&&P.z>z0&&P.z<z1,
     mark(){w.cy=w.ct=w.target},reset(){w.y=w.cy;w.target=w.ct},
     update(dt){if(w.hold>0)w.hold-=dt;else{const d=w.target-w.y;if(Math.abs(d)>.001){w.y+=Math.sign(d)*Math.min(Math.abs(d),w.rate*dt);pour=1}}m.position.y=w.y;
+      if(hot){if(w.in()&&P.y<w.y+.08)die('The lava was exactly as hot as it looked.');return}
       if(w.in()){const dp=w.y-P.y;if(dp>.25)wading=Math.max(wading,dp);if(dp>.1&&!w.wet&&vel.y<-2)sfx.splash();w.wet=dp>.1;if(dp>1.2)die('The water closed over you.')}}});
   return w;
 }
@@ -502,6 +516,104 @@ const at=(z,f)=>L.trig.push({z,f});
 const when=(ok,f)=>L.trig.push({ok,f});
 function checkpoint(x,z,y=0,yaw=0,msg='Checkpoint'){chk={x,y,z,yaw};for(const e of L.ents)e.mark&&e.mark();if(msg)toast(msg)}
 function obj(t,s,h){$('objT').textContent=t;$('objS').textContent=s;if(h)S.hint=[t,h]}
+/* ---------- kits for Night, Fire and Sky ---------- */
+const inBox=(c,x,z)=>x>c.min.x&&x<c.max.x&&z>c.min.z&&z<c.max.z;
+/* the torch burns for max seconds; standing by a lit brazier refills it */
+function torchBurn(max){const e=ent({t:max,max,reset(){e.t=max},update(dt){if(S.run&&!S.won&&!S.dead)e.t-=dt;torchK=clamp(e.t/max*1.5,.04,1);fuel=clamp(e.t/max,0,1);if(e.t<-1)die('The dark closed in.')}});L.burn=e;return e}
+function brazier(x,z,{y=0,lit=false,onLight}={}){
+  const g=add(new THREE.Group(),x,y,z),b=mesh(new THREE.CylinderGeometry(.42,.24,.95,12),M.dark);b.position.y=.48;g.add(b);const r=mesh(new THREE.TorusGeometry(.42,.05,8,24),M.bronze);r.rotation.x=Math.PI/2;r.position.y=.95;g.add(r);
+  const f=new THREE.Sprite(spriteM(flameT,0xffffff));f.position.y=1.35;f.scale.set(.55,1,1);g.add(f);const gl=new THREE.Sprite(spriteM(glowT,0xff9a40,.7));gl.position.y=1.3;gl.scale.set(2.6,2.6,1);g.add(gl);colBox(x-.4,x+.4,y,y+1,z-.4,z+.4,g);
+  const e=ent({lit:false,x,z,set(){e.lit=true;f.visible=gl.visible=true;lamp(x,y+1.6,z,0xffa056,2.2,13)},update(){f.scale.y=1+Math.sin(S.time*17+x)*.12;if(e.lit&&L.burn&&Math.hypot(P.x-x,P.z-z)<1.9&&Math.abs(P.y-y)<1){if(L.burn.t<L.burn.max*.8)sfx.whoosh();L.burn.t=L.burn.max}}});
+  f.visible=gl.visible=false;if(lit)e.set();
+  L.inter.push({x,y,z,r:1.6,label:'Light the brazier',ok:()=>!e.lit&&(!L.burn||L.burn.t>0),use(){e.set();sfx.whoosh();puff(x,y+1,z,4,.5,.6);onLight&&onLight(e)}});return e;
+}
+function brazierSet(list,onDone){const all=list.map(([x,z,y=0])=>brazier(x,z,{y,onLight(){const n=all.filter(b=>!b.lit).length;if(n)toast(`${plural(n,'brazier')} still dark.`);else{sfx.chime();onDone()}}}));return all}
+/* a floor where only one winding path is solid. Tapping a stone tells you which kind it is */
+function listenFloor({z,cols=5,rows=7,sp=2.4,onTap}){
+  const w=sp-.2,x0=-(cols-1)*sp/2,solid=new Set();let c=Math.random()*cols|0;for(let r=0;r<rows;r++){solid.add(r+','+c);const to=clamp(c+(Math.random()*5|0)-2,0,cols-1);while(c!==to){c+=Math.sign(to-c);solid.add(r+','+c)}}
+  const T=[];for(let r=0;r<rows;r++)for(let k=0;k<cols;k++){const x=x0+k*sp,zz=z-r*sp,m=box(w,.4,w,M.dark,x,-.2,zz,{tu:2.4}),mk=mesh(new THREE.RingGeometry(.3,.42,24),new THREE.MeshBasicMaterial({color:0x49d6a0,transparent:true,opacity:0,depthWrite:false}));mk.rotation.x=-Math.PI/2;mk.position.y=.215;m.add(mk);T.push({r,k,x,z:zz,m,mk,ok:solid.has(r+','+k),st:0,t:0,vy:0,known:false})}
+  const cur=add(mesh(new THREE.RingGeometry(.95,1.02,4,1,Math.PI/4),new THREE.MeshBasicMaterial({color:0xe9d6b0,transparent:true,opacity:.4,depthWrite:false})));cur.rotation.x=-Math.PI/2;let tg=null;
+  ent({reset(){for(const t of T){t.st=t.vy=t.t=0;t.m.visible=true;t.m.position.y=-.2;t.m.userData.col.off=false;syncCol(t.m)}},update(dt){
+    const ax=P.x+Math.sin(face)*1.7,az=P.z+Math.cos(face)*1.7;tg=grounded?T.find(t=>!t.st&&Math.abs(ax-t.x)<sp/2&&Math.abs(az-t.z)<sp/2&&ground!==t.m.userData.col)||null:null;cur.visible=!!tg;if(tg)cur.position.set(tg.x,.03,tg.z);
+    for(const t of T){t.mk.material.opacity=lerp(t.mk.material.opacity,t.known?.75:0,dt*6);if(!t.ok&&!t.st&&ground===t.m.userData.col){t.st=1;t.t=.18;sfx.crack()}if(t.st&&(t.t-=dt)<0){t.vy-=16*dt;t.m.position.y+=t.vy*dt;syncCol(t.m);if(t.m.position.y<-5){t.m.visible=false;t.m.userData.col.off=true}}}}});
+  L.inter.push({get x(){return P.x},get z(){return P.z},r:2,label:'Tap the stone ahead',ok:()=>!!tg&&!tg.known,use(){const t=tg;t.known=true;if(t.ok)sfx.solid();else{sfx.hollow();t.mk.material.color.setHex(0xd8452c);puff(t.x,-.4,t.z,3,1,.5)}onTap&&onTap(t.ok)}});
+  return {T,solid};
+}
+/* three star rings on the floor; each wheel turns the rings in its list */
+function starRings({x=0,z,wheels,links=[[0,1],[1,2],[2]],onDone}){
+  const rs=[4.7,3.2,1.7].map((r,i)=>{const g=add(new THREE.Group(),x,.03+i*.012,z),d=mesh(new THREE.RingGeometry(r-1.42,r,56),[M.ringA,M.ringB,M.ringA][i]);d.rotation.x=-Math.PI/2;g.add(d);
+    for(let k=0;k<16;k++){const a=rnd()*TAU,q=r-.2-rnd()*1,s=mesh(new THREE.SphereGeometry(.035,6,5),M.star);s.position.set(Math.cos(a)*q,.02,Math.sin(a)*q);g.add(s)}
+    for(let k=0;k<3;k++){const s=mesh(new THREE.OctahedronGeometry(.14),M.starGold);s.position.set(0,.06,-(r-.25-k*.45));g.add(s)}const ln=mesh(new THREE.BoxGeometry(.05,.02,1.1),M.starGold);ln.position.set(0,.03,-(r-.7));g.add(ln);
+    const p=1+(Math.random()*7|0);g.rotation.y=-p*Math.PI/4;return {g,p,rot:g.rotation.y}});
+  if(rs.every(r=>r.p===rs[0].p))rs[0].p=rs[0].p%7+1,rs[0].rot=rs[0].g.rotation.y=-rs[0].p*Math.PI/4;
+  add(mesh(new THREE.BoxGeometry(.3,.03,1.5),M.starGold),x,.03,z-5.7);for(const s of [-1,1])add(mesh(new THREE.OctahedronGeometry(.2),M.starGold),x+s*.5,.2,z-5.4);
+  const e=ent({done:false,rs,update(dt){let mv=false;for(const r of rs){const d=r.rot-r.g.rotation.y;if(Math.abs(d)>.001){mv=true;r.g.rotation.y+=Math.sign(d)*Math.min(Math.abs(d),dt*2);grinding=Math.max(grinding,.35)}}if(!e.done&&!mv&&rs.every(r=>r.p%8===0)){e.done=true;sfx.chime();onDone()}}});
+  const nm=['the outer and middle rings','the middle and inner rings','the inner ring'];wheels.forEach(([wx,wz],i)=>wheel(wx,0,wz,0,'Turn '+nm[i],()=>!e.done,()=>links[i].forEach(k=>{rs[k].p=(rs[k].p+1)%8;rs[k].rot-=Math.PI/4})));return e;
+}
+/* two sets of slabs, only one solid at a time. mode 'bell': struck by hand; a number: seconds per phase */
+function phases(mode,y=0){
+  const ov=.5,sl=[];let set=1,t0=0;const on=(s)=>{if(mode==='bell')return s===set;const c=(S.time-t0)%(2*mode);return s===0?c<mode+ov:c>=mode||c<ov};
+  const e=ent({on,get c(){return (S.time-t0)%(2*mode)},flip(){set=1-set},reset(){set=1},update(){for(const q of sl){const o=on(q.s);q.m.userData.col.off=!o;q.m.material=o?(q.s?M.phaseB:M.phaseA):(q.s?M.ghostB:M.ghostA);if(o&&mode!=='bell'){const c=e.c,left=q.s===0?mode+ov-(c<mode+ov?c:c-2*mode):(c<ov?ov-c:2*mode+ov-c);if(left<.6&&(S.time*12|0)%2)q.m.material=q.s?M.ghostB:M.ghostA}}}});
+  e.slab=(x,z,s,w=1.9,yy=y)=>{const m=box(w,.3,w,s?M.phaseB:M.phaseA,x,yy-.15,z,{uv:false});sl.push({m,s});return m};
+  e.bell=(x,z,yy=y)=>{const g=add(new THREE.Group(),x,yy,z),p=mesh(new THREE.CylinderGeometry(.05,.07,1.3,8),M.wood);p.position.y=.65;g.add(p);const b=mesh(new THREE.CylinderGeometry(.08,.2,.3,14),M.bronze);b.position.set(0,1.2,.14);g.add(b);L.inter.push({x,y:yy,z,r:1.5,label:'Ring the bell',ok:()=>true,use(){e.flip();sfx.bell()}})};
+  return e;
+}
+/* something that sweeps down the corridor after you */
+function chaser({from,speed,end,kind,msg,x=0,w=3}){
+  const n=kind==='bats'?46:26,im=[];if(kind==='bats')for(let i=0;i<n;i++){const g=add(new THREE.Group()),a=mesh(batG,M.bat),b=mesh(batG,M.bat);b.scale.x=-1;g.add(a,b);im.push({g,a,b,ox:(Math.random()-.5)*2*w,oy:.4+Math.random()*3,oz:Math.random()*4,p:Math.random()*9})}
+  else for(let i=0;i<n;i++){const s=add(new THREE.Sprite(spriteM(flameT,0xffffff,.9)));im.push({g:s,ox:(i/(n-1)-.5)*2*w,oy:.6,oz:Math.random()*1.5,p:Math.random()*9})}
+  const e=ent({st:0,z:from,t:0,go(d=1){e.st=1;e.t=d;e.z=from},reset(){if(e.st){e.st=1;e.t=1.2;e.z=Math.min(from,chk.z+7)}},update(dt){
+    const v=e.st>0;for(const q of im){q.g.visible=v;if(!v)continue;const f=S.time*9+q.p;q.g.position.set(x+q.ox+Math.sin(f*.3)*.4,q.oy+Math.sin(f*.5)*.3,e.z+q.oz);if(q.a){q.a.rotation.z=Math.sin(f*2)*.9;q.b.rotation.z=-q.a.rotation.z}else q.g.scale.set(1.3,2.6+Math.sin(f)*.6,1)}
+    if(!v)return;if(e.t>0){e.t-=dt;return}e.z=Math.max(end,e.z-speed*dt);rumble=.5*clamp(1-Math.abs(P.z-e.z)/16,0,1);if(P.z>e.z-.3)die(msg)}});return e;
+}
+/* a blade on a long arm swinging across the way */
+function blade(z,{x=0,y=0,amp=3,per=2.4,ph=0,top=6}={}){
+  const g=add(new THREE.Group(),x,y+top,z),len=top-.9,rod=mesh(new THREE.CylinderGeometry(.05,.05,len,6),M.iron);rod.position.y=-len/2;g.add(rod);const b=mesh(new THREE.CylinderGeometry(.62,.62,.07,24,1,false,-Math.PI/2,Math.PI),M.blade);b.position.y=-len+.1;b.rotation.x=Math.PI/2;g.add(b);
+  const A0=Math.asin(Math.min(.95,amp/len));let was=0;const e=ent({z,get bx(){return x+Math.sin(g.rotation.z)*len},ph,per,update(){const s=Math.sin(S.time*TAU/per+ph);g.rotation.z=A0*s;const bx=e.bx;if(s*was<0&&Math.abs(P.z-z)<7)sfx.swish();was=s;if(Math.abs(bx-P.x)<.62&&Math.abs(z-P.z)<.36&&P.y<y+1.6&&P.y>y-1.6)die('The blade did not slow down.')}});return e;
+}
+/* load the pan until it matches the number on the counterweight */
+function scales({x,z,nums=[1,3,4,7,8],onDone}){
+  let want;do{want=shuffle(nums.slice()).slice(0,3).reduce((a,b)=>a+b)}while(want<8);
+  const g=add(new THREE.Group(),x,0,z),p=mesh(new THREE.CylinderGeometry(.14,.3,2.6,10),M.dark);p.position.y=1.3;g.add(p);const bm=new THREE.Group();bm.position.y=2.6;g.add(bm);bm.add(mesh(new THREE.BoxGeometry(4.2,.12,.16),M.bronze));
+  const pans=[-1,1].map(s=>{const q=new THREE.Group();q.position.x=s*2;bm.add(q);for(const k of [-.35,.35]){const c=mesh(new THREE.CylinderGeometry(.012,.012,1.2,5),M.iron);c.position.set(k,-.6,0);q.add(c)}const d=mesh(new THREE.CylinderGeometry(.6,.45,.1,20),M.bronze);d.position.y=-1.2;q.add(d);return q});
+  const face=t=>[M.dark,M.dark,M.dark,M.dark,MS({map:t,roughness:.85}),M.dark];const cw=mesh(new THREE.BoxGeometry(.95,.6,.6),face(numTex(want)));cw.position.y=-.85;pans[1].add(cw);
+  const pl=mesh(new THREE.BoxGeometry(1.5,.75,.12),face(numTex(want)));pl.position.set(0,.6,.42);pl.rotation.x=-.15;g.add(pl);colBox(x-.35,x+.35,0,2.6,z-.35,z+.5,g);
+  const its=nums.map((n,i)=>{const ix=x+(i-(nums.length-1)/2)*1.7,iz=z+3.4;box(.8,.8,.8,M.dark,ix,.4,iz);const o=add(mesh(new THREE.BoxGeometry(.62,.42,.42),face(numTex(n))),ix,1.02,iz);const it={n,o,on:false,x:ix,z:iz,home:o.position.clone()};
+    L.inter.push({x:ix,z:iz,r:1.2,get label(){return it.on?'Take the weight off':'Put the weight on the scale'},ok:()=>!e.done,use(){it.on=!it.on;sfx.lever();if(it.on){pans[0].add(o);const k=its.filter(q=>q.on).indexOf(it);o.position.set((k%2-.5)*.4,-.95+(k>>1)*.42,0);o.scale.setScalar(.62)}else{L.root.add(o);o.position.copy(it.home);o.scale.setScalar(1)}}});return it});
+  const e=ent({done:false,want,its,t:0,update(dt){const s=its.reduce((a,q)=>a+(q.on?q.n:0),0),a=clamp((s-want)*.05,-.32,.32);bm.rotation.z=lerp(bm.rotation.z,a,Math.min(1,dt*3));for(const q of pans)q.rotation.z=-bm.rotation.z;if(e.done)return;e.t=s===want?e.t+dt:0;if(e.t>.9){e.done=true;sfx.chime();onDone()}}});return e;
+}
+/* tiles that heat in a moving pattern: two beats safe, two beats burning */
+function furnace({z,cols=5,rows=4,sp=2.4,beat=1.1,rf=1,cf=1}){
+  const x0=-(cols-1)*sp/2,T=[];for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const m=MS({color:0x4a3a32,roughness:.8,emissive:0xff4a10,emissiveIntensity:0}),q=add(mesh(new THREE.BoxGeometry(sp-.12,.1,sp-.12),m),x0+c*sp,.02,z-r*sp);T.push({m,x:q.position.x,z:q.position.z,p:((r*rf+c*cf)%4+4)%4})}
+  const heat=t=>{const k=((S.time/beat-t.p)%4+4)%4;return k<2?0:1},left=t=>{const k=((S.time/beat-t.p)%4+4)%4;return k<2?(2-k)*beat:0};
+  const e=ent({T,heat,left,update(dt){for(const t of T){const h=heat(t),l=left(t);t.m.emissiveIntensity=lerp(t.m.emissiveIntensity,h?1.3:l<.5?.4:.02,Math.min(1,dt*14));if(h&&!S.dead){if(Math.random()<dt*.5)puff(t.x,.1,t.z,1,1,.5);if(P.y<.25&&Math.abs(P.x-t.x)<sp/2-.12&&Math.abs(P.z-t.z)<sp/2-.12)die('The floor was hotter than it looked.')}}}});return e;
+}
+/* gusts across open ground, alternating sides, with a warning before each */
+function wind(z0,z1,{air=3.2,land=.8,on=1.4,off=2.4}={}){
+  const st=[];for(let i=0;i<14;i++){const m=add(mesh(new THREE.PlaneGeometry(2.4,.03),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide})));st.push({m,x:Math.random()*12-6,y:Math.random()*3,z:Math.random()*10-5})}
+  const cyc=on+off,e=ent({get c(){return S.time%(2*cyc)%cyc},get d(){return S.time%(2*cyc)<cyc?1:-1},update(dt){const c=e.c,d=e.d,inz=P.z<z1&&P.z>z0,blow=c>off,warn=c>off-.7&&!blow,a=inz?(blow?.55:warn?.22:0):0;
+    for(const q of st){q.x+=d*(blow?16:6)*dt;if(Math.abs(q.x)>7)q.x=-d*7;q.m.position.set(P.x+q.x,P.y+q.y,P.z+q.z);q.m.material.opacity=lerp(q.m.material.opacity,a,Math.min(1,dt*6))}
+    if(!inz)return;gust=blow?1:warn?.4:0;if(blow&&!S.dead)P.x+=d*(grounded?land:air)*dt}});return e;
+}
+/* a slab that rises into place once ok() is true */
+function riser(x,z,ok,{y=0,w=2.4,mat=floorM,delay=0}={}){const m=box(w,.45,w,mat,x,-9,z,{tu:3});let k=0,t=0;m.visible=false;ent({update(dt){if(k>=1||!ok())return;t+=dt;if(t<delay)return;m.visible=true;k=Math.min(1,k+dt/1.1);m.position.y=lerp(-9,y-.225,ease(k));syncCol(m)}});return m}
+function relic(x,z,mat,col,label,onTake,y=0){const al=altar(x,z,y),st=add(mesh(new THREE.IcosahedronGeometry(.2,1),mat),x,y+1.42,z),gl=glow(x,y+1.42,z,col,.8,1.6);lamp(x,y+2,z,col,1.4,8);let got=false;ent({update(){st.rotation.y=S.time;st.position.y=y+1.42+Math.sin(S.time*2)*.04}});
+  L.inter.push({x,y,z,r:1.6,label,ok:()=>!got,use(){got=true;st.visible=gl.visible=false;sfx.pickup();shake=.4;sfx.thud();onTake()}});return al}
+/* an altar waiting for a stone */
+function socket(x,z,mat,col,label,ok,onPlace,y=0){altar(x,z,y);const st=add(mat==='idol'?makeIdol(1):mesh(new THREE.IcosahedronGeometry(.2,1),mat),x,y+1.36,z),gl=glow(x,y+1.4,z,col,.9,2);st.visible=gl.visible=false;let got=false;L.inter.push({x,y,z,r:1.7,label,ok:()=>!got&&ok(),use(){got=true;st.visible=gl.visible=true;lamp(x,y+2,z,col,2,10);sfx.chime();shake=.4;onPlace()}})}
+/* four pillars, one of each glyph, solved from spoken clues */
+const GN={sun:'sun',jaguar:'jaguar',serpent:'serpent',moon:'moon'};
+function clueLock({xs,z,onDone}){
+  const perms=[],pm=(a,b)=>b.length?b.forEach((q,i)=>pm([...a,q],[...b.slice(0,i),...b.slice(i+1)])):perms.push(a);pm([],GLY);const ans=perms[Math.random()*24|0],ord=['first','second','third','last'],pool=[];
+  for(const a of GLY)for(const b of GLY){if(a===b)continue;pool.push([`The ${a} is somewhere to the left of the ${b}.`,p=>p.indexOf(a)<p.indexOf(b)]);if(a<b)pool.push([`The ${a} and the ${b} stand side by side.`,p=>Math.abs(p.indexOf(a)-p.indexOf(b))===1],[`The ${a} and the ${b} are not next to each other.`,p=>Math.abs(p.indexOf(a)-p.indexOf(b))!==1])}
+  for(const a of GLY)ord.forEach((o,i)=>pool.push([`The ${o} pillar is not the ${a}.`,p=>p[i]!==a]));
+  const clues=[],ok=pool.filter(c=>c[1](ans));let left=perms;while(left.length>1){const c=shuffle(ok).slice(0,8).map(q=>[q,left.filter(q[1])]).sort((a,b)=>a[1].length-b[1].length)[0];if(c[1].length<left.length){left=c[1];clues.push(c[0][0])}}
+  const e=ent({done:false,clues,ans,list:[],update(dt){for(const p of e.list){const d=p.rot-p.m.rotation.y;if(Math.abs(d)>.001){p.m.rotation.y+=Math.sign(d)*Math.min(Math.abs(d),dt*2.4);grinding=Math.max(grinding,.4)}}if(!e.done&&e.list.every((p,i)=>GLY[p.k]===ans[i]&&Math.abs(p.rot-p.m.rotation.y)<.01)){e.done=true;sfx.chime();onDone()}}});
+  xs.forEach((x,i)=>{blk(x-.85,x+.85,0,.55,z-.85,z+.85,M.dark);const fm=GLY.map(t=>MS({map:faceTex(t),roughness:.85})),m=add(mesh(new THREE.BoxGeometry(1.3,2.4,1.3),[fm[3],fm[1],M.dark,M.dark,fm[0],fm[2]]),x,1.75,z);solids.push(m);colBox(x-.65,x+.65,.55,2.95,z-.65,z+.65,m);
+    const k=(GLY.indexOf(ans[i])+1+(Math.random()*3|0))%4,p={m,k,x,z,rot:k*Math.PI/2};m.rotation.y=p.rot;e.list.push(p);L.inter.push({x,z:z+1.2,r:1.4,label:'Turn the pillar',ok:()=>!e.done,use(){p.k=(p.k+1)%4;p.rot+=Math.PI/2;sfx.turn()}})});return e;
+}
+function person(x,y,z,ry,pal){const h=buildHero(pal);L.root.add(h.root);h.shadow.position.set(x,y+.02,z);L.root.add(h.shadow);h.torch.visible=false;h.root.position.set(x,y,z);h.root.rotation.y=ry;ent({update(){h.head.rotation.y=Math.sin(S.time*.5)*.2;h.body.position.y=Math.sin(S.time*2)*.006}});return h}
+function clouds(y=-8,n=60,z0=-90,z1=20){const m=new THREE.SpriteMaterial({map:puffT,color:0xffffff,transparent:true,opacity:.75,depthWrite:false});for(let i=0;i<n;i++){const s=add(new THREE.Sprite(m),(rnd()-.5)*90,y-rnd()*4,lerp(z0,z1,rnd())),k=12+rnd()*14;s.scale.set(k,k*.5,1)}}
 
 /* ---------- lights ---------- */
 const HERO=11,LK=6.5; /* physical light units: LK scales the per-lamp intensities */
@@ -511,10 +623,10 @@ const heroLight=new THREE.PointLight(0xffb072,HERO,11,1.2);scene.add(heroLight);
 const pool=[0,1,2,3].map(()=>{const l=new THREE.PointLight(0xff8a38,0,12,1.2);scene.add(l);return l});
 
 /* ---------- hero ---------- */
-function buildHero(){
+function buildHero(pal={}){
   const root=new THREE.Group(),body=new THREE.Group();root.add(body);
   const m=(c,r=.8,mt=0)=>MS({color:c,roughness:r,metalness:mt});
-  const skin=m(0xb07650,.55),shirt=m(0x8a8f68),shirt2=m(0x737a56),pants=m(0x5b4630),boot=m(0x2b1b11,.6),hat=m(0x80613d,.9),band=m(0x3a2416,.7),pack=m(0x56402a,.85),hair=m(0x1b110b,.6),brass=m(0xc7a14d,.35,.8),scarf=m(0xa33b2a,.8);
+  const skin=m(pal.skin??0xb07650,.55),shirt=m(pal.shirt??0x8a8f68),shirt2=m(pal.shirt2??0x737a56),pants=m(pal.pants??0x5b4630),boot=m(0x2b1b11,.6),hat=m(pal.hat??0x80613d,.9),band=m(0x3a2416,.7),pack=m(0x56402a,.85),hair=m(pal.hair??0x1b110b,.6),brass=m(0xc7a14d,.35,.8),scarf=m(pal.scarf??0xa33b2a,.8);
   const cap=(r,l,mat)=>new THREE.Mesh(new THREE.CapsuleGeometry(r,l,4,10),mat);
   const ad=(p,o,x=0,y=0,z=0)=>{o.position.set(x,y,z);p.add(o);return o};
   ad(body,new THREE.Mesh(new THREE.BoxGeometry(.32,.16,.2),pants),0,.98,0);
@@ -586,7 +698,8 @@ const sfx={
   step:()=>burst(300+Math.random()*140,.08,.14),jump:()=>burst(700,.12,.08,'bandpass',1),land:()=>burst(180,.14,.25),
   click:()=>{burst(2600,.04,.25,'highpass');burst(1400,.05,.15,'bandpass',4,null,.05)},dart:()=>burst(3200,.2,.16,'bandpass',2,800),
   thud:()=>{burst(90,.7,.9);tone(55,.6,.5,'sine',28)},chime:()=>[0,3,7,10,14].forEach((n,i)=>tone(392*2**(n/12),1.4,.1,'triangle',null,i*.12)),
-  die:()=>{burst(160,.5,.6);tone(200,.7,.15,'sawtooth',50)},drip:()=>tone(1500+Math.random()*700,.2,.04,'sine',520),
+  die:()=>{burst(160,.5,.6);tone(200,.7,.15,'sawtooth',50)},whoosh:()=>{burst(500,.5,.35,'bandpass',.8,1600);burst(180,.4,.3)},hollow:()=>{burst(1100,.06,.3,'bandpass',5);tone(150,.3,.25,'triangle',90)},solid:()=>{burst(300,.07,.45);tone(82,.18,.5,'sine',60)},
+  bell:()=>{for(const [f,v] of [[330,.16],[662,.08],[915,.04]])tone(f,1.8,v)},swish:()=>burst(700,.28,.16,'bandpass',1.2,260),
   lever:()=>{burst(700,.12,.3,'bandpass',3);burst(220,.3,.3,'lowpass',1,null,.08)},turn:()=>burst(320,.5,.3,'bandpass',3,180),
   splash:()=>{burst(900,.5,.3,'bandpass',.8,260);burst(400,.35,.25)},page:()=>burst(4200,.18,.1,'bandpass',.8,2200),
   drum:i=>{const f=[62,78,98,124][i];tone(f*1.6,.5,.7,'sine',f);burst(420,.06,.3)},
@@ -597,7 +710,7 @@ const sfx={
 const S={run:false,paused:false,time:0,dead:false,won:false,f:{},hint:['',''],nextT:0,deadT:0};
 const P=new V3(0,0,5.5),vel=new V3();let face=Math.PI,grounded=true,coyote=0,ground=null,ph=0,pushing=0,airT=0;
 let camYaw=0,camPitch=.3,curDist=4.2,lastDrag=-9,shake=0,chk={x:0,y:0,z:0,yaw:0};
-let grinding=0,rumble=0,pour=0,wading=0; /* set by entities each step, read by audio and movement */
+let grinding=0,rumble=0,pour=0,wading=0,gust=0,torchK=1,fuel=1; /* set by entities each step, read by audio and movement */
 const RUN=5.2,R=.34,H=1.75,STEP=.38,GRAV=19,JUMP=6.7;
 
 /* ---------- saving. t is the temple (0 is the prologue, 1 to 4 the houses), l the level in it.
@@ -688,7 +801,7 @@ function physics(dt){
 }
 
 /* ---------- death / respawn ---------- */
-function die(msg){if(S.dead||S.won)return;S.dead=true;run.deaths++;showDeaths();sfx.die();shake=.35;
+function die(msg){if(!S.run||S.dead||S.won)return;S.dead=true;run.deaths++;showDeaths();sfx.die();shake=.35;
   try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}
   $('fade').style.background='#4a0c06';$('fade').style.opacity=.75;card('Try again',msg);S.deadT=1.5}
 const showDeaths=()=>$('dth').textContent=plural(run.deaths,'death');
@@ -699,7 +812,7 @@ function respawn(){place();for(const e of L.ents)e.reset&&e.reset();$('fade').st
 function freeLevel(){if(!L)return;scene.remove(L.root);L.root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)o.geometry.dispose();for(const m of [].concat(o.material||[]))if(!SHARED.has(m)){if(m.map?.userData.own)m.map.dispose();m.dispose()}})}
 function loadLevel(t,l){
   freeLevel();solids=[];colliders=[];wallM=M.wall;floorM=M.floor;ceilM=M.ceil;
-  L={root:new THREE.Group(),sconces:[],flames:[],rubble:[],bones:[],ents:[],inter:[],trig:[],exit:()=>false,out:()=>0,fog:0x140d08,drops:false};
+  L={root:new THREE.Group(),sconces:[],flames:[],rubble:[],bones:[],ents:[],inter:[],trig:[],exit:()=>false,out:()=>0,fog:0x140d08,drops:false,embers:false,hemi:1.5,dens:0,sky:null,dim:1,burn:null};
   S.f={};S.won=false;S.nextT=0;run.t=t;run.l=l;seed=11;nearSolids=[];curInter=null;hero.held.visible=t>0;
   const T=TEMPLES[t],lv=T.levels[l];const st=lv.build();chk={y:0,yaw:0,...st};finishProps();scene.add(L.root);caveCol=new THREE.Color(L.fog);
   for(const e of L.ents)e.mark&&e.mark();place();camPitch=.3;curDist=3;showDeaths();for(const p of puffs)p.s.visible=false;
@@ -717,12 +830,12 @@ function nextLevel(){
   const n=run.t+1,more=TEMPLES[n]?.levels;
   if(TEMPLES[n]){starts[n]=snap();reached=Math.max(reached,n);if(more){run.t=n;run.l=0}persist()} /* unlocks the next temple even before it is built */
   const s0=starts[n-1],stat=`${T.name}: ${fmt(run.time-(s0?.time||0))} and ${plural(run.deaths-(s0?.deaths||0),'death')}.`;
-  panel({tag:T.sub,title:n===1?'Three days later':'The stone is yours',paras:[...T.outro,stat,...(more?[]:[TEMPLES[n]?`The ${TEMPLES[n].name} is not built yet. Your save is safe until it is.`:''])],btn:more?'Go on':'Back to the title',next:()=>more?arrive(n):toTitle()});
+  panel({tag:T.sub,title:T.end||(n===1?'Three days later':'The stone is yours'),paras:[...T.outro,stat,...(more||!TEMPLES[n]?[]:[`The ${TEMPLES[n].name} is not built yet. Your save is safe until it is.`])],btn:more?'Go on':'Back to the title',next:()=>more?arrive(n):toTitle()});
 }
 function toTitle(){S.run=false;S.paused=false;drawTitle();$('titleS').classList.add('on')}
 
 /* ---------- main update ---------- */
-const clock={last:performance.now()};let frameN=0,nearSolids=[],dripT=2,hudT=0;
+const clock={last:performance.now()};let frameN=0,nearSolids=[],hudT=0;
 const ray=new THREE.Raycaster(),tgt=new V3(),cdir=new V3(),tipW=new V3();
 function update(dt){
   if(!L)return;
@@ -730,7 +843,7 @@ function update(dt){
   S.time+=S.paused?0:dt;if(live)run.time+=dt;
   if(act&&S.nextT>0&&(S.nextT-=dt)<=0){nextLevel();return}
   if(live&&S.dead){const pt=S.deadT;S.deadT-=dt;if(pt>.6&&S.deadT<=.6){$('fade').style.background='#000';$('fade').style.opacity=1}if(S.deadT<=0)respawn()}
-  let hs=0;grinding=pushing>0?.3:0;rumble=pour=wading=0;
+  let hs=0;grinding=pushing>0?.3:0;rumble=pour=wading=gust=0;torchK=1;
   if(live||!S.run){const lv=L;for(const e of L.ents){if(e.update)e.update(dt);if(L!==lv)return}}
   if(live&&!S.dead){hs=physics(dt).hs;
     for(const t of L.trig)if(!t.done&&(t.ok?t.ok():P.z<t.z)){t.done=true;t.f()}
@@ -740,7 +853,7 @@ function update(dt){
   setG(A.grind,act?grinding:0);setG(A.rumble,act?rumble:0);setG(A.pour,act?pour*.16:0);
   rippleT.offset.set(S.time*.03,S.time*.021);
   /* outdoors blend */
-  const out=L.out();scene.background.copy(caveCol).lerp(skyCol,out);scene.fog.color.copy(scene.background);scene.fog.density=lerp(L.drops?.03:.036,.012,out);hemi.intensity=lerp(1.5,3.6,out);sunL.intensity=out*4.5;
+  const out=L.out();scene.background.copy(caveCol).lerp(L.sky||skyCol,out);scene.fog.color.copy(scene.background);scene.fog.density=lerp(L.dens||(L.drops?.03:.036),.012,out);hemi.intensity=lerp(L.hemi,3.6,out)*L.dim;sunL.position.set(-20,40,L.sky||run.t===4?50:-160);sunL.intensity=out*4.5*(L.dim-.2)/.8;
   /* interaction prompt */
   curInter=null;if(live&&!S.dead){let bd=9;for(const it of L.inter){if(Math.abs((it.y||0)-P.y)>1.6||!it.ok())continue;const d=Math.hypot(P.x-it.x,P.z-it.z);if(d<it.r&&d<bd){bd=d;curInter=it}}}
   $('actB').classList.toggle('on',!!curInter);$('actL').style.opacity=curInter?1:0;if(curInter)$('actL').textContent=curInter.label;
@@ -754,25 +867,28 @@ function update(dt){
   shake=Math.max(0,shake-dt*.8);if(shake>0){camera.position.x+=(Math.random()-.5)*shake*.5;camera.position.y+=(Math.random()-.5)*shake*.5}
   camera.lookAt(tgt);
   /* lights */
-  hero.tip.getWorldPosition(tipW);heroLight.position.copy(tipW);const fl=Math.sin(S.time*23)*.12+Math.sin(S.time*37+1)*.08+(Math.random()-.5)*.1;heroLight.intensity=HERO*(1+fl*.5);
-  hero.flame.scale.set(.2+fl*.08,.36+fl*.15,1);
+  hero.tip.getWorldPosition(tipW);heroLight.position.copy(tipW);const fl=Math.sin(S.time*23)*.12+Math.sin(S.time*37+1)*.08+(Math.random()-.5)*.1;heroLight.intensity=HERO*(1+fl*.5)*torchK;
+  {const k=.25+.75*torchK;hero.flame.scale.set((.2+fl*.08)*k,(.36+fl*.15)*k,1);hero.fg.material.opacity=.5*torchK}
   if(frameN%8===0){const sorted=L.sconces.slice().sort((a,b)=>a.p.distanceToSquared(P)-b.p.distanceToSquared(P));pool.forEach((l,i)=>{const s=sorted[i];if(!s){l.userData.base=0;return}l.position.copy(s.p);l.color.setHex(s.col);l.userData.base=s.int*LK;l.distance=s.dist+1})}
   pool.forEach((l,i)=>l.intensity=(l.userData.base||0)*(1+Math.sin(S.time*(17+i*3)+i)*.08+(Math.random()-.5)*.06)*(1-out*.6));
   for(const f of L.flames){const k=1+Math.sin(S.time*19+f.ph)*.1+(Math.random()-.5)*.08;f.f.scale.set(.32*k,.6*k,1);f.gl.material.opacity=.45+.1*k}
   /* puffs, dust and drops */
   for(const p of puffs){if(!p.s.visible)continue;p.t+=dt;const k=p.t/p.life;if(k>=1){p.s.visible=false;continue}p.s.position.addScaledVector(p.v,dt);p.v.multiplyScalar(1-dt*1.5);const sc=(.5+k*1.8)*p.big;p.s.scale.set(sc,sc,1);p.s.material.opacity=.45*(1-k)}
-  const fall=L.drops?-3.4:.04;dust.material.color.setHex(L.drops?0xa8dcd4:0xffd9a0);
+  const fall=L.drops?-3.4:L.embers?.7:.04;dust.material.color.setHex(L.drops?0xa8dcd4:L.embers?0xff7a30:0xffd9a0);
   for(let i=0;i<DN;i++){let x=dPos[i*3],y=dPos[i*3+1],z=dPos[i*3+2];if(!L.drops)x+=Math.sin(S.time*.3+i)*.003;y+=fall*dt*(1+(i%3));z+=L.drops?0:Math.cos(S.time*.25+i)*.003;
     if(x-P.x>8)x-=16;if(x-P.x<-8)x+=16;if(z-P.z>8)z-=16;if(z-P.z<-8)z+=16;if(y>P.y+6)y-=7;if(y<P.y-1)y+=7;dPos[i*3]=x;dPos[i*3+1]=y;dPos[i*3+2]=z}
   dGeo.attributes.position.needsUpdate=true;dust.material.opacity=.55*(1-out);
   /* ambient audio */
-  if(A.ctx&&live){dripT-=dt;if(dripT<0){dripT=(L.drops?.7:2)+Math.random()*(L.drops?1.6:5);if(out<.5)sfx.drip()}setG(A.amb,lerp(.2,.05,out));setG(A.wind,lerp(.015,.12,out))}
+  if(A.ctx&&live){setG(A.amb,lerp(.2,.05,out));setG(A.wind,lerp(.015,.12,out)+gust*.35)}
   /* hud */
   if(toastT>0&&(toastT-=dt)<=0)$('toast').style.opacity=0;
   if(sayT>0&&(sayT-=dt)<=0)$('say').style.opacity=0;
   if(cardT>0&&(cardT-=dt)<=0)$('card').style.opacity=0;
-  hudT-=dt;if(hudT<0){hudT=.25;$('tm').textContent=fmt(run.time)}
+  hudT-=dt;if(hudT<0){hudT=.25;$('tm').textContent=fmt(run.time);$('fuel').style.opacity=L.burn&&S.run?1:0}if(L.burn)$('fuel').firstElementChild.style.transform=`scaleX(${fuel})`;
 }
+let tuck=0;
+function torchBlocked(){const s=Math.sin(face),c=Math.cos(face);for(const [r,f,y] of TORCH){const x=P.x+r*c+f*s,z=P.z-r*s+f*c,h=P.y+y;for(const q of colliders)if(!q.off&&x>q.min.x&&x<q.max.x&&z>q.min.z&&z<q.max.z&&h>q.min.y&&h<q.max.y)return true}return false}
+const TORCH=[[-.36,.62,1.7],[-.5,.5,1.7],[-.36,.62,1.35],[-.5,.5,1.35],[-.3,.45,2.05],[-.5,.3,2.05],[-.34,.46,1.05],[-.46,.36,1.05]]; /* points around the torch as it is normally carried: side, forward, height */
 function animHero(dt,hs){
   const h=hero,{legs,arms,body}=h;const t=S.time;
   h.root.position.copy(P);
@@ -790,7 +906,10 @@ function animHero(dt,hs){
   legs[0].knee.rotation.x=L(legs[0].knee.rotation.x,lk0,18);legs[1].knee.rotation.x=L(legs[1].knee.rotation.x,lk1,18);
   arms[1].sh.rotation.x=L(arms[1].sh.rotation.x,la,14);arms[1].el.rotation.x=L(arms[1].el.rotation.x,le,14);arms[1].sh.rotation.z=.12;
   arms[0].sh.rotation.x=L(arms[0].sh.rotation.x,-.55+s*.07*sp,10);arms[0].el.rotation.x=-1.0;arms[0].sh.rotation.z=-.18;
-  h.torch.rotation.x=-(arms[0].sh.rotation.x+arms[0].el.rotation.x)+.15;h.torch.rotation.z=.18;
+  /* near a wall, draw the torch in close so it never pokes through the stone */
+  tuck=L(tuck,torchBlocked()?1:0,16);const mx=(o,k,v)=>o.rotation[k]=lerp(o.rotation[k],v,tuck);
+  if(tuck>.01){mx(arms[0].el,'x',-2.55);arms[0].sh.rotation.x=lerp(arms[0].sh.rotation.x,.5,tuck);arms[0].sh.rotation.z=lerp(-.18,.1,tuck)}
+  h.torch.rotation.x=-(arms[0].sh.rotation.x+arms[0].el.rotation.x)+lerp(.15,-.3,tuck)-body.rotation.x*tuck;h.torch.rotation.z=lerp(.18,-.02,tuck);
   body.rotation.x=L(body.rotation.x,lean,8);body.position.y=bob;
   h.head.rotation.y=Math.sin(t*.4)*.15*(1-sp);
   let gy=P.y;if(!grounded){gy=-99;for(const c of colliders){if(c.off||P.x<c.min.x||P.x>c.max.x||P.z<c.min.z||P.z>c.max.z||c.max.y>P.y+.05)continue;if(c.max.y>gy)gy=c.max.y}}
@@ -959,6 +1078,176 @@ function rain5(){ // take the stone, climb ahead of the flood
 }
 TEMPLES[0].levels=[{name:'',build:prologue}];
 TEMPLES[1].levels=[['The Drowned Stair',rain1],['Hall of the Rain Drums',rain2],['The Broken Aqueduct',rain3],["The Sluice Keeper's Room",rain4],['The Rain Stone',rain5]].map(([name,b])=>({name,build(){rainSkin();return b()}}));
+Object.assign(PAGES,{
+  n1:['Page 6','Kan told me a joke today about a jaguar and a ladder. I laughed. Then I found the same joke in my notes from last week, word for word, with the same pause marked in it.'],
+  n2:['Page 7','Knock before you step. A good stone sounds full and a bad one sounds empty. I am starting to apply this more widely.'],
+  n3:['Page 8','I asked Kan what happens when all four stones are together. "Morning," it said. I asked what happens to Kan. It asked if I had eaten.'],
+  n4:['Page 9','I have a scar on my left hand I cannot account for. I have a drawing of this bridge dated tomorrow.'],
+  n5:['Page 10','The Night Stone was warm when I put it back. I say "put it back" because I have decided to trust my handwriting over my memory.'],
+  f1:['Page 11','The houses are not vaults. They are bolts. Rain, Night, Fire, Sky: four bolts on one door, and I have been going around pulling them.'],
+  f2:['Page 12','If you are reading this you have the idol with you, so it is reading this too. Hello, Kan. I know what you are.'],
+  f3:['Page 13','The people who built this were not afraid of thieves. They were afraid of somebody kind, who would be asked nicely.'],
+  f4:['Page 14','Each stone I carry back takes something with it. I have lost the name of my street, and most of 1998. It is a fair price. Keep a diary.'],
+  f5:['Page 15','You will have to take this one. I am sorry. The last house opens only from outside, and only with fire, and I am on the inside. Bring all of them. Do not give it any.'],
+  s1:['Page 16','I never sent for you. I would not have. If a letter came, look at the handwriting again.'],
+  s2:['Page 17','From up here you can see the sun is not stuck. It is being held.'],
+  s3:['Page 18','Water, then dark, then fire, then sky. That is the order the day was made in, and the order it has to be locked in.']
+});
+Object.assign(TEMPLES[2],{intro:["The House of Night is cut into the shaded side of a mountain, and it has been waiting nine years for somebody to bring a light.","Birds have stopped going to bed. People in the valley sleep with scarves over their eyes. Kan says you are doing very well."],
+  outro:["When you come out the shadows have moved. Only by a hand's width, but they have moved.","\"Two,\" says Kan. Its voice carries now. You can feel it in the strap of your pack.","You read Inés's pages again. You laughed at the jaguar joke too."]});
+Object.assign(TEMPLES[3],{intro:["You can smell the House of Fire a mile off. The path up to it is lined with small stone figures, all facing the door, all holding out their hands to say stop.","Kan has not made a joke all day."],
+  outro:["\"Three,\" says Kan. \"And before you say anything: yes. I am the one the doors were for.\"","\"But the sun is still where I am holding it, and it stays there until I am free or I am locked away. So you will be going up either way. I will enjoy the company.\"","Inés asked you to bring all of them. You tighten the straps and start climbing."]});
+Object.assign(TEMPLES[4],{intro:["The House of Sky has no roof and hardly any floor. The stairs go up through the clouds and carry on.","There is a light at the top, behind a door. Somebody has been keeping it lit.","\"She won't remember you,\" says Kan."],end:'The end',
+  outro:["The sun goes down. It takes its time, and nobody in the valley says a word until it is gone. Then somebody starts to clap.","It is the first night in a long while. You and Inés walk down in the dark, and neither of you minds.","At the bottom she stops and looks at you for a while. \"You were in the second row,\" she says. \"You never took notes.\"","Thank you for playing."]});
+const skin=(k,o)=>{wallM=M[k+'Wall'];floorM=M[k+'Floor'];ceilM=M[k+'Ceil'];Object.assign(L,o)};
+const start=(e=-5)=>{passage(e,6,{cap:true});return {x:0,z:1}};
+const walkOut=()=>obj('Go through','The door is open.','Walk through the doorway at the back.');
+
+/* ---------- temple 2: House of Night ---------- */
+function night1(){ // light every brazier before the torch dies
+  const p=start();hall(-9,9,-33,-5.5,7,{y0:-6,front:DOOR,back:[[-1.5,1.5,3.6]],fr:4.6});floor(-9,9,-27.4,-5,0,6);floor(-9,9,-33.5,-29,0,6);killBelow(-2,'You found the gap in the floor.');const g=gate(-33);
+  blk(-9,3,0,7,-17.9,-17.1,wallM);blk(-3,9,0,7,-24.4,-23.6,wallM);column(0,-11.5,7);torchBurn(12);brazier(-3,-7.4,{lit:true});
+  S.f.br=brazierSet([[-7,-14],[7,-13],[-7,-20.7],[7,-26],[-6,-31]],()=>{g.open();toast('Every flame leans toward the gate. It opens.');walkOut()});
+  passage(-43,-33.5);sconce(1.45,2.8,-37,-1,0);page('n1',7.6,0,-21.5);rubble(8,-32,8,1.2);L.bones.push([4,-11,0],[-7.5,-26,0]);
+  obj('Light the five braziers','Your torch is burning down.','Your torch lasts about twelve seconds in here. Standing next to a lit brazier brings it back. Go from flame to flame, and watch for the gap in the floor near the end.');
+  at(-6,()=>{checkpoint(0,-6.8,0,0,'');say('Kan','It is only dark. Nothing in here has teeth. Any more.')});at(-18.4,()=>checkpoint(6,-18.6));at(-24.8,()=>checkpoint(-6,-25.2));
+  L.exit=()=>P.z<-41;return p;
+}
+function night2(){ // tap to find the solid path
+  const p=start();hall(-7,7,-36,-5.5,8,{y0:-9,front:DOOR,back:[[-1.5,1.5,4]]});floor(-7,7,-9,-5,0,9);floor(-7,7,-36.5,-26.2,0,9);killBelow(-4,'That stone was hollow.');
+  S.f.floor=listenFloor({z:-10.35,onTap(ok){if(!S.f.told){S.f.told=1;toast(ok?'It sounds full. Solid stone.':'It rattles. There is nothing under it.')}}});
+  for(const s of [-1,1]){sconce(s*6.45,2.8,-8,-s,0);sconce(s*6.45,2.8,-17.5,-s,0);sconce(s*6.45,2.8,-30,-s,0)}shaft(0,-17,8,-8,3,0xa8b8ff,.14);serpentHead(-3.5,.6,-33.5);serpentHead(3.5,.6,-33.5);
+  passage(-46,-36.5);sconce(-1.45,2.8,-40,1,0);page('n2',5.6,0,-6.8);
+  obj('Cross the listening floor','Tap a stone before you trust it.','Face a stone and use the hand button to tap it. A full sound and a green ring mean it is solid. A rattle and a red ring mean it is hollow. Your marks stay if you fall.');
+  at(-6,()=>{checkpoint(0,-7,0,0,'');say('Kan','Some of these are load-bearing. Some of them are decorative.')});at(-26.8,()=>{checkpoint(0,-28);walkOut()});
+  L.exit=()=>P.z<-44;return p;
+}
+function night3(){ // star rings, then darts and gaps
+  const p=start();hall(-9,9,-29,-5.5,9,{front:DOOR,back:[[-1.5,1.5,3.6]]});floor(-9,9,-29.5,-5);const g=gate(-29);
+  S.f.rings=starRings({z:-18.5,wheels:[[-6.6,-13],[0,-11.4],[6.6,-13]],onDone(){g.open();toast('The stars line up. The gate rises.');obj('Go on','Darts and gaps ahead.','Wait for each dart to pass, then cross its row. Jump the gaps with a run up.')}});
+  for(const s of [-1,1]){sconce(s*8.45,2.8,-9,-s,0);sconce(s*8.45,2.8,-26,-s,0);column(s*7,-22,9)}shaft(0,-18.5,9,0,5,0xa8b8ff,.2);lamp(0,4,-18.5,0x9ab0ff,1.6,13);
+  passage(-47,-29.5,{y0:-6,floors:[[-34,-29.5],[-39.6,-35.8],[-47,-41.4]]});killBelow(-2.5,'The floor stopped before you did.',-47,-30);[[-32,0],[-37.7,.7],[-44,1.3]].forEach(([z,ph])=>dartRow(z,{ph,per:2}));sconce(-1.45,2.8,-30.8,1,0);sconce(1.45,2.8,-38.8,-1,0);sconce(-1.45,2.8,-45.4,1,0);
+  page('n3',7.6,0,-27.5);obj('Line up the star rings','Each wheel turns more than one ring.','Every ring has a gold line of stars. All three have to point at the gold mark by the gate. Set the outer ring with the left wheel first, then the middle ring with the middle wheel, then the inner ring with the right one.');
+  at(-6,()=>{checkpoint(0,-7,0,0,'');say('Kan','I knew the people who named those stars. They had terrible eyesight.')});at(-29.8,()=>checkpoint(0,-30.3));
+  L.exit=()=>P.z<-45.8;return p;
+}
+function night4(){ // slabs of light and shadow
+  const p=start();hall(-7,7,-44,-5.5,9,{y0:-10,front:DOOR,back:[[-1.5,1.5,4]]});floor(-7,7,-9,-5,0,10);floor(-7,7,-26.5,-23,0,10);floor(-7,7,-44.5,-40.6,0,10);killBelow(-4,'There was nothing there.');
+  const b=S.f.bell=phases('bell'),c=S.f.cyc=phases(2);b.bell(-1.6,-7.9);b.slab(0,-10.7,0);stone(0,-13.4,{w:2.2,h:.6});b.bell(.8,-13.8);b.slab(1.2,-16.1,1);stone(0,-18.8,{w:2.2,h:.6});b.bell(-.8,-19.2);b.slab(-.8,-21.3,0);
+  [[0,-28.2],[1,-30.9],[0,-33.6],[-1,-36.3],[0,-39]].forEach(([x,z],i)=>c.slab(x,z,i%2,2.1));
+  for(const s of [-1,1]){sconce(s*6.45,2.8,-8,-s,0);sconce(s*6.45,2.8,-24.8,-s,0);sconce(s*6.45,2.8,-42,-s,0)}lamp(0,3,-15,0x9ab0ff,1.4,12);lamp(0,3,-33,0x9ab0ff,1.4,12);shaft(0,-33,9,-9,4,0xa8b8ff,.16);
+  passage(-53,-44.5);sconce(1.45,2.8,-48,-1,0);page('n4',-5.4,0,-24.8);
+  obj('Cross on light and shadow','Only one kind of slab is solid at a time.','Ring a bell to swap which slabs are solid: pale ones or dark ones. Ring first, then jump.');
+  at(-6,()=>{checkpoint(0,-7,0,0,'');say('Kan','Half of this bridge is real. They could never agree on which half.')});at(-23.2,()=>{checkpoint(0,-24.4);obj('Cross while they change','These swap by themselves.','The slabs flicker just before they fade. Jump to the next one as soon as it turns solid; both are solid for a moment.')});at(-40.8,()=>{checkpoint(0,-41.6,0,0,'');walkOut()});
+  L.exit=()=>P.z<-51;return p;
+}
+function night5(){ // take the stone, run from the bats in the dark
+  passage(-5.5,6,{cap:true});hall(-5,5,-17,-6,7,{front:DOOR,back:[[-2,2,4]]});floor(-5,5,-17.5,-5.5);const g=gate(-17,{w:4,h:4,dur:.8}),f=S.f;
+  sconce(-4.45,2.8,-9,1,0);sconce(4.45,2.8,-9,-1,0);passage(-72,-17.5,{w:3.5,h:5,y0:-7,floors:[[-29,-17.5],[-44,-31],[-58,-46],[-72,-60.2]]});killBelow(-2.5,'The floor stopped before you did.',-72,-18);
+  const wall=(z,s)=>blk(s>0?-.6:-3.2,s>0?3.2:.6,0,5,z-.3,z+.3,wallM);wall(-22,-1);wall(-26,1);wall(-35.5,1);wall(-40,-1);wall(-50,-1);wall(-54,1);wall(-64.5,1);
+  const pts=[[1.9,-22],[-1.9,-26],[0,-30],[-1.9,-35.5],[1.9,-40],[0,-45],[1.9,-50],[-1.9,-54],[0,-59],[-1.9,-64.5],[0,-70]];f.pts=pts;for(const [x,z] of pts){const q=glow(x,1.9,z,0x7fe0ff,.6,1.1);lamp(x,1.8,z,0x7fc8ff,.8,6);ent({update(){const k=1+Math.sin(S.time*4+z*.4)*.3;q.scale.set(1.1*k,1.1*k,1)}})}
+  const ch=chaser({from:-4,speed:3.2,end:-68,kind:'bats',msg:'The bats caught up.'});
+  relic(0,-11.5,M.nightStone,0x9a8cff,'Take the Night Stone',()=>{f.took=true;g.open();ch.go(1.2);checkpoint(0,-13.2,0,0,'');card('The lights go out','Follow the blue lights');say('Kan','Those would be the bats. Run.');obj('Run','Follow the blue lights.','The way zigzags between walls, with three gaps to jump. The blue lights hang in the openings.')});
+  ent({update(){if(f.took)torchK=.12}});at(-37,()=>checkpoint(-1.5,-37.2));at(-56,()=>checkpoint(-1.5,-56.2));
+  page('n5',-3.6,0,-15.4);obj('Take the Night Stone','Know your way out first.','Look at the far door before you take the stone. Once you have it the lights go out, and you will need to run.');
+  at(-6.5,()=>{checkpoint(0,-7,0,0,'');say('Kan','You can put your hand out and take it. I would, if I had one.')});L.exit=()=>P.z<-70;return {x:0,z:1};
+}
+/* ---------- temple 3: House of Fire ---------- */
+const lava=(x0,x1,z0,z1,y,rate)=>water(x0,x1,z0,z1,y,rate,true);
+function fire1(){ // carry the flame across lava
+  const p=start();hall(-8,8,-40,-5.5,9,{y0:-6,front:DOOR,back:[[-1.5,1.5,3.6]]});floor(-8,8,-9,-5,0,6);floor(-8,8,-40.5,-35.2,0,6);lava(-7.5,7.5,-35.2,-9,-2.5);const g=gate(-40);torchBurn(11);brazier(-3,-7,{lit:true});
+  stone(0,-10.9);mover(0,0,-14.4,{w:2.6,dx:1.8,per:5.5});blk(-2.4,2.4,-6,0,-20,-17,floorM);stone(1,-22,{w:1.6,cr:true});stone(-.6,-24.6,{w:1.6});mover(0,0,-28.2,{dz:1.2,per:5});blk(-2.4,2.4,-6,0,-33.9,-31,floorM);
+  S.f.br=brazierSet([[1.6,-19.2],[-1.6,-33.1],[4,-37.5]],()=>{g.open();toast('Three kilns burning. The gate lifts.');walkOut()});for(const s of [-1,1])for(const z of [-13,-26])lamp(s*5,-1,z,0xff5a1e,1.8,12);
+  passage(-49,-40.5);sconce(1.45,2.8,-44,-1,0);page('f1',-5.6,0,-37.5);
+  obj('Carry the fire across','Light the three kilns.','The heat eats your torch: it lasts about eleven seconds. Light the kiln on each island to refill it, and light the last one by the gate.');
+  at(-6,()=>{checkpoint(0,-7,0,0,'');say('Kan','I should warn you about the lava. There is lava.')});at(-17.3,()=>checkpoint(0,-18));at(-31.2,()=>checkpoint(.6,-32));L.exit=()=>P.z<-47;return p;
+}
+function fire2(){ // blades over a causeway
+  const p=start();hall(-6,6,-48,-5.5,9,{y0:-6,front:DOOR,back:[[-1.5,1.5,4]]});floor(-6,6,-9,-5,0,6);for(const [a,b] of [[-17,-9],[-27.5,-18.5],[-37,-29],[-44,-38.5]])floor(-1.1,1.1,a,b,0,6);floor(-6,6,-48.5,-44,0,6);lava(-5.5,5.5,-44,-9,-3);
+  S.f.bl=[[-11.6,0,2.6],[-14.8,1.2,2.6],[-20.6,0,2.4],[-23,2,2.4],[-25.4,4,2.4],[-31,0,2.2],[-33,1.6,2.2],[-35,3.2,2.2],[-41.2,0,2]].map(([z,ph,per])=>blade(z,{ph,per,top:7}));
+  for(const s of [-1,1]){sconce(s*5.45,2.8,-7.5,-s,0);sconce(s*5.45,2.8,-46,-s,0);for(const z of [-15,-27,-38])lamp(s*4,-1.4,z,0xff5a1e,1.8,12)}
+  passage(-57,-48.5);sconce(-1.45,2.8,-52,1,0);page('f2',4.4,0,-46.6);obj('Cross under the blades','Watch one swing at a time.','Stop between two blades and wait for the next one to pass the middle, then go. There is always room to stand between them.');
+  at(-6,()=>{checkpoint(0,-7,0,0,'');say('Kan','They were built to keep something in. They work in both directions.')});at(-18.8,()=>checkpoint(0,-19.1));at(-29.2,()=>checkpoint(0,-29.6));at(-44.3,()=>{checkpoint(0,-45,0,0,'');walkOut()});L.exit=()=>P.z<-55;return p;
+}
+function fire3(){ // counterweights, then a hot corridor
+  const p=start();hall(-8,8,-24,-5.5,8,{front:DOOR,back:[[-1.5,1.5,3.6]]});floor(-8,8,-24.5,-5);const g=gate(-24);
+  S.f.sc=scales({x:0,z:-17.5,onDone(){g.open();toast('The scale settles. The gate lifts.');obj('Go on','Blades and gaps ahead.','Time each blade, then jump the gap after it.')}});
+  for(const s of [-1,1])for(const z of [-9,-20])sconce(s*7.45,2.8,z,-s,0);shaft(0,-17.5,8,0,2.6,0xffc890,.22);serpentHead(-4,.6,-22);serpentHead(4,.6,-22);
+  passage(-46,-24.5,{w:2.5,h:6.5,y0:-6,floors:[[-30,-24.5],[-36.5,-31.8],[-46,-38.3]]});lava(-2.4,2.4,-39,-29,-3);S.f.bl=[[-28,0],[-34.2,1.5],[-41.5,3]].map(([z,ph])=>blade(z,{ph,per:2.3,amp:1.5,top:6.2}));lamp(0,-1.6,-31,0xff5a1e,2,10);lamp(0,-1.6,-37.4,0xff5a1e,2,10);sconce(-1.95,3,-25.6,1,0);sconce(1.95,3,-43.6,-1,0);
+  page('f3',-6.4,0,-22.4);obj('Balance the scale','Make the weights add up.','The plate on the scale shows a number. A dot is one, a bar is five. Put weights on the pan until they add up to exactly that. Use a weight again to take it off.');
+  at(-6,()=>{checkpoint(0,-7,0,0,'');say('Kan','Arithmetic. The cruellest trap of all.')});at(-24.8,()=>checkpoint(0,-25.4));L.exit=()=>P.z<-44.6;return p;
+}
+function fire4(){ // the floor that heats in waves
+  const p=start();hall(-7,7,-37,-5.5,8,{front:DOOR,back:[[-1.5,1.5,4]]});floor(-7,7,-37.5,-5);const f=S.f;f.a=furnace({z:-10.4,rows:4,rf:1,cf:0});f.b=furnace({z:-24,rows:4,rf:1,cf:2,beat:.95});
+  for(const s of [-1,1])for(const z of [-8,-20.5,-34.5])sconce(s*6.45,2.8,z,-s,0);for(const s of [-1,1])for(const z of [-14,-27.6])blk(s*6.15-.35,s*6.15+.35,0,1.2,z-4.9,z+4.9,M.dark);
+  passage(-46,-37.5);sconce(-1.45,2.8,-41,1,0);page('f4',5.2,0,-20.8);obj('Cross the furnace floor','Dark tiles are safe. For now.','Tiles glow faintly just before they burn. In the first field the heat rolls forward in rows, so walk right behind it. The second field is quicker, and neighbouring columns take turns. Pick one column and stay in it, stepping forward as each tile ahead cools.');
+  at(-6,()=>{checkpoint(0,-7,0,0,'');say('Kan','You can stop reading her notes any time you like.')});at(-19.5,()=>checkpoint(0,-20.6));at(-33.3,()=>{checkpoint(0,-34.2,0,0,'');walkOut()});L.exit=()=>P.z<-44;return p;
+}
+function fire5(){ // take the stone, climb out over rising lava
+  passage(-5.5,6,{cap:true});hall(-7,7,-56,-6,20,{y0:-6,front:DOOR,back:[[-1.5,1.5,14.6]],fr:0});floor(-7,7,-14.4,-5.5,0,6);floor(-7,7,-56.5,-50,10.4,16.4);const w=lava(-6.5,6.5,-50,6,-3,.55),f=S.f;
+  const P1=[[0,-16.2],[1.3,-18.9],[0,-21.6],[-1.3,-24.3,1],[0,-27]],P2=[[1.2,-34.4],[0,-37.1],[-1.3,-39.8,1],[0,-42.5],[1.3,-45.2,1],[0,-47.9]];f.steps=[];
+  P1.forEach(([x,z,cr],i)=>{const y=.8*(i+1);stone(x,z,{y,w:2.2,h:.45,cr:!!cr,mat:cr?M.dark:floorM});f.steps.push([x,z])});stone(0,-30.7,{y:4.8,w:3.8,h:.6,mat:floorM});f.steps.push([0,-30.4]);P2.forEach(([x,z,cr],i)=>{stone(x,z,{y:5.6+.8*i,w:2.2,h:.45,cr:!!cr,mat:cr?M.dark:floorM});f.steps.push([x,z])});
+  f.bl=[blade(-52.4,{y:10.4,per:2.4,amp:3,top:7})];for(const s of [-1,1]){sconce(s*6.45,2.8,-9,-s,0);sconce(s*6.45,8,-31,-s,0);sconce(s*6.45,13,-49,-s,0);lamp(s*4,-1,-22,0xff5a1e,2,14);lamp(s*4,1,-38,0xff5a1e,2,14)}
+  ent({reset(){if(f.took)w.hold=1.4},update(){if(f.took&&w.y<9.2){rumble=.4;shake=Math.max(shake,.03)}}});const flood=(x,z,y,from)=>{checkpoint(x,z,y,0,'');w.cy=from;w.ct=9.3};
+  relic(0,-11.5,M.fireStone,0xff7a30,'Take the Fire Stone',()=>{f.took=true;card('The furnace wakes','Climb!');flood(0,-13.4,0,-3);w.target=9.3;w.hold=1;say('Kan','Three. Do you feel that? I do.');obj('Climb','The lava is rising.','Jump from ledge to ledge toward the far door. Cracked ledges fall. One last blade guards the top.')});
+  when(()=>f.took&&P.y>4.6&&P.z<-29&&grounded,()=>{flood(0,-30.4,4.8,Math.min(w.y,1.6));toast('Checkpoint')});when(()=>P.y>10&&P.z<-50,()=>{checkpoint(0,-50.8,10.4,0,'')});
+  passage(-66,-56.5,{y:10.4});glow(0,12.4,-66,0xffd8a0,.7,6);lamp(0,12.6,-64,0xffd8a0,.9,9);page('f5',-4.6,0,-8.4);obj('Take the Fire Stone','Read the page first.','The stone is on the altar. The way out is up and forward, over the lava.');
+  at(-6.5,()=>{checkpoint(0,-7,0,0,'');say('Kan','She told you to take it. For once we agree.')});L.exit=()=>P.z<-64&&P.y>9;return {x:0,z:1};
+}
+/* ---------- temple 4: House of Sky ---------- */
+const terrace=(x0,x1,z0,z1,y=0)=>{floor(x0,x1,z0,z1,y,1.2);blk(x0+.6,x1-.6,y-2.6,y-1.2,z0+.6,z1-.6,M.dark,{col:false})};
+const post=(x,z,y=0,h=3.4)=>{blk(x-.35,x+.35,y,y+h,z-.35,z+.35,wallM);blk(x-.5,x+.5,y+h,y+h+.3,z-.5,z+.5,M.dark,{col:false})};
+const skyWall=(z,y=0,w=9)=>{wallZ(z,-w,w,y+5,[[-1.5,1.5,y+3.6]],y-1);friezeZ(z+.55,-w,w,y+4)};
+function sky1(){ // stairs in the wind
+  clouds(-7);terrace(-4,4,-6,4);post(-3.4,-5.4);post(3.4,-5.4);const f=S.f;f.steps=[];const go=(z,y,n)=>{for(let i=0;i<n;i++){const x=[0,.9,0,-.9][i%4],zz=z-3.1*i,yy=y+.45*(i+1);stone(x,zz,{y:yy,w:2.6,h:.5,mat:floorM});f.steps.push([x,zz])}};
+  go(-8.4,0,6);terrace(-4,4,-32,-25.6,3.1);post(-3.4,-26.2,3.1);post(3.4,-26.2,3.1);f.steps.push([0,-27.4]);go(-34.4,3.1,7);terrace(-5,5,-68,-54.6,6.7);f.steps.push([0,-56.4]);f.w=wind(-54,-6.4);
+  for(const s of [-1,1]){post(s*4,-58,6.7);post(s*4,-66,6.7)}page('s1',2.8,3.1,-30.4);obj('Climb the long stair','Mind the wind.','Gusts blow from one side and then the other. Pale streaks show one is coming. Stand near the middle of a step, lean into the wind, and jump when it drops.');
+  at(0,()=>say('Kan','I was happiest up here. That was before the door.'));when(()=>P.z<-26&&grounded,()=>checkpoint(0,-28.5,3.1));when(()=>P.z<-55.5&&grounded,()=>{checkpoint(0,-57,6.7,0,'');obj('Keep going','The stair carries on.','Walk to the far end of the terrace.')});L.exit=()=>P.z<-66&&P.y>6;return {x:0,z:2};
+}
+function sky2(){ // moving bridge, then mirrors in the open
+  clouds(-7);terrace(-4,4,-5,4);mover(0,0,-7.6,{dx:1.8,per:6});stone(0,-10.6,{w:2,h:.5,mat:floorM});mover(0,0,-13.9,{dz:1,per:5});stone(.6,-17.6,{w:1.8,h:.5,cr:true});terrace(-9,9,-44.5,-19.6);skyWall(-44);
+  const d=gate(-44,{mat:M.sunDoor,dir:-1,dur:3,rise:3.65}),t=mesh(new THREE.CircleGeometry(.55,32),MS({color:0x6a5428,emissive:0xffb040,emissiveIntensity:0,metalness:.6,roughness:.4}));t.position.set(0,-.5,.26);d.m.add(t);
+  blk(-9,-8.5,0,3,-27,-25,wallM);glow(-8.3,1.3,-26,0xffe6a0,1,2.4);blk(-9,-8.6,0,1.1,-44,-20,wallM);blk(8.6,9,0,1.1,-44,-20,wallM);
+  S.f.mir=mirrorRoom({src:[-8.3,-26],bounds:[-8.4,8.4,-20.5],doorZ:-44,mirrors:[[4,-26,0],[4,-36,2],[0,-36,1],[-4,-31,3],[-4,-39,0],[0,-30,2]],posts:[[6.5,-40],[-6.5,-35]],target:t,onDone(){d.open();toast('The disk takes the light. The door sinks.');walkOut()}});for(const [x,z] of [[6.5,-40],[-6.5,-35]])blk(x-.6,x+.6,0,4,z-.6,z+.6,M.dark);
+  terrace(-3,3,-56,-44.5);page('s2',-7,0,-22);obj('Cross the broken bridge','Pieces of it still move.','Ride the moving slabs. The cracked one falls soon after you land.');at(1,()=>say('Kan','You could still let me out. I would remember it. I remember everything.'));
+  when(()=>P.z<-20&&grounded,()=>{checkpoint(0,-21);obj('Bend the sunlight onto the door','Turn the bronze mirrors.','Light comes from the left wall. A mirror reflects only from its bronze face. You need three of the six.')});L.exit=()=>P.z<-54;return {x:0,z:2};
+}
+function sky3(){ // one lock from each house
+  clouds(-7);const f=S.f;terrace(-5,5,-8,4);terrace(-12,12,-37,-8);skyWall(-36.5,0,12);const g=gate(-36.5);let n=0;const seals=[-1.1,0,1.1].map((x,i)=>{const s=add(mesh(new THREE.SphereGeometry(.2,16,12),MS({color:0x555555,emissive:[0x4fb8e8,0x9a8cff,0xff7a30][i],emissiveIntensity:0})),x,4.5,-35.85);return s});
+  const seal=(i,t)=>{seals[i].material.emissiveIntensity=2;n++;toast(t);checkpoint(clamp(P.x,-9,9),P.z,0,camYaw,'');if(n===3){g.open();say('Kan','Stop. Please. That was me asking.');walkOut()}};
+  f.drums=drums({at:[[-10.4,-13],[-8.2,-13],[-6,-13],[-3.8,-13]],nums:[3,8,11,14],stelae:[[-11.3,-19,1],[-11.3,-23,1],[-11.3,-27,1],[-11.3,-31,1]],onWrong(){toast('Wrong drum. Start again from the smallest number.')},onDone(){seal(0,'The seal of Rain lights up.')}});
+  f.rings=starRings({z:-24,wheels:[[-3.4,-17.4],[0,-16.6],[3.4,-17.4]],onDone(){seal(1,'The seal of Night lights up.')}});f.sc=scales({x:7.8,z:-20,nums:[2,4,5,6,9],onDone(){seal(2,'The seal of Fire lights up.')}});
+  for(const s of [-1,1])post(s*4.4,-7.4);terrace(-3,3,-48,-37);page('s3',9.6,0,-33);obj('Open the four-stone gate','Three seals, one from each house.','Left: drums, smallest number first. Middle: star rings, all pointing at the gold mark. Right: weights that add up to the number on the scale. Any order works.');
+  at(-6,()=>{checkpoint(0,-7,0,0,'');say('Kan','You have been here before. Well. Not here.')});L.exit=()=>P.z<-46;return {x:0,z:2};
+}
+function sky4(){ // Inés, on the other side of the door
+  clouds(-7);const f=S.f;terrace(-8,8,-27.5,4);skyWall(-27,0,8);const g=gate(-27);terrace(-6,6,-44,-27.5);for(const s of [-1,1]){post(s*7,-2);post(s*7,-14)}
+  f.lock=clueLock({xs:[-5.1,-1.7,1.7,5.1],z:-19,onDone(){g.open();toast('The door opens from both sides at once.');obj('Go in','She is waiting.','Walk through the door and talk to Inés.')}});const ines=person(0,0,-33,0,{shirt:0x4d6f8a,shirt2:0x3f5d75,pants:0x4a4038,hat:0xb9a074,hair:0xb8b0a6,scarf:0x3c9c7a,skin:0x9a6a4a});ines.held.visible=false;
+  const talk=()=>{const c=f.lock.clues;obj('Set the four pillars','Inés can see the answer. You can turn the stones.','What Inés told you, counting pillars from the left: '+c.join(' '));panel({tag:'Inés Calder, through the door',title:'"Who is that?"',paras:['"Never mind. I can see the answer from this side and you have the pillars. There is one of each: sun, jaguar, serpent, moon. From your left:"',...c.map(t=>'"'+t+'"')],btn:'Got it'})};
+  glow(2.6,1.5,-26.3,0xffe0a0,.7,1);L.inter.push({x:2.6,z:-25.8,r:2,label:'Talk through the door',ok:()=>!f.lock.done,use:talk});
+  L.inter.push({x:0,z:-32,r:1.8,label:'Talk to Inés',ok:()=>!f.met,use(){f.met=true;sfx.pickup();panel({tag:'Inés Calder',title:'"You brought all of them."',paras:['She looks at you the way you look at a word you have forgotten. "I know I know you," she says. "I am sorry. It costs a bit, putting them back."','She presses something cold into your hand: the Sky Stone. "Rain, Night, Fire, Sky. In that order, and the idol last. It will talk the whole way. Let it."','"I did not write to you," she adds. "I would have remembered to put a stamp on it."'],btn:'Take the Sky Stone',next(){say('Kan','She was always like this.');obj('Climb to the last altar','It is just past her.','Walk to the far end of the terrace.')}})}});
+  obj('Get the door open','There is a voice behind it.','Go up to the light beside the door and talk through it.');at(-1,()=>{checkpoint(0,-2,0,0,'');say('Someone behind the door','Hello? If you are Kan, go away.')});L.exit=()=>f.met&&P.z<-42;return {x:0,z:2};
+}
+function sky5(){ // set the stones, then the idol
+  clouds(-7,80,-110);const f=S.f;f.n=0;L.sky=new THREE.Color(0x9cc4e0);terrace(-4,4,-10,4);
+  const put=(i,x,z,m,c,nm,line,o)=>socket(x,z,m,c,`Set the ${nm} Stone`,()=>f.n===i,()=>{f.n=i+1;say('Kan',line);checkpoint(x,z+1.7,0,0,'');obj(...o)});
+  put(0,0,-6,M.rainStone,0x6fd8ff,'Rain','That stings. Do you know how long I waited?',['Reach the second altar','Kan is calling the wind.','Jump when the streaks stop. The steps are wide enough to lean into the gusts.']);
+  f.s1=[[0,-12],[1,-15],[-.6,-18],[0,-21]];f.s1.forEach(([x,z],i)=>riser(x,z,()=>f.n>0,{delay:i*.25,w:2.5}));const wd=wind(-22.6,-10.4,{air:2.8});terrace(-4,4,-31,-22.8);
+  put(1,0,-27,M.nightStone,0x9a8cff,'Night','I will hold it at noon. Everything will burn. Is that what you want?',['Reach the third altar','Light and shadow again.','The slabs swap by themselves and flicker before they fade. Jump as the next one turns solid.']);
+  const c=f.cyc=phases(2);f.s2=[[0,-32.6],[.8,-35.3],[0,-38],[-.8,-40.7]];f.s2.forEach(([x,z],i)=>c.slab(x,z,i%2,2.1));terrace(-4,4,-50.5,-42.4);const bar=box(8,3,.3,M.dark,0,1.5,-30.6);ent({update(){const o=f.n>1;bar.visible=!o;bar.userData.col.off=o}});
+  put(2,0,-46.5,M.fireStone,0xff7a30,'Fire','I made her forget her own street. What would you like to forget?',['Reach the last altar','Three blades.','Stop between the blades and go when the next one has passed the middle.']);
+  riser(0,-52,()=>f.n>2,{w:2.6});floor(-1.3,1.3,-64,-53.4);f.bl=[[-55.6,0],[-58.6,1.5],[-61.6,3]].map(([z,ph])=>blade(z,{ph,per:2.3,top:7}));terrace(-6,6,-80,-64);for(const s of [-1,1])for(const z of [-65,-79])post(s*5.4,z,0,4.4);
+  put(3,0,-68.5,M.skyStone,0xe8f6ff,'Sky','Wait. I can give you the nine years back. Hers, too.',['Set the idol down','The last altar is behind this one.','Go around and put Kan on the altar at the end.']);
+  socket(0,-75.5,'idol',0x5dffc0,'Put Kan down',()=>f.n===4,()=>{f.n=5;f.end=0;hero.held.visible=false;card('','The count of days');say('Kan','It was a nice afternoon, though.',7);obj('Watch','The sun is moving.','Nothing left to solve.');shake=.6;sfx.thud()});
+  const a=new THREE.Color(0x9cc4e0),b=new THREE.Color(0xe8824a),n=new THREE.Color(0x141a36);const sun=glow(-16,26,-120,0xfff0c0,1,16);ent({update(dt){sun.visible=true;if(f.n<5)return;f.end+=dt;const k=clamp(f.end/9,0,1);L.sky.copy(k<.5?a:b).lerp(k<.5?b:n,k<.5?k*2:k*2-1);L.dim=1-k*.8;sun.position.y=lerp(26,-24,k);sun.material.color.setHex(0xfff0c0).lerp(new THREE.Color(0xff5a20),Math.min(1,k*1.6))}});
+  const st=new THREE.BufferGeometry(),sp=[];for(let i=0;i<260;i++){const a=rnd()*TAU,h=.08+rnd()*1.3;sp.push(Math.cos(a)*Math.cos(h)*150,Math.sin(h)*150,Math.sin(a)*Math.cos(h)*150-60)}st.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));const stars=add(new THREE.Points(st,new THREE.PointsMaterial({color:0xffffff,size:2,sizeAttenuation:false,transparent:true,opacity:0,fog:false,depthWrite:false})));ent({update(){stars.material.opacity=f.n<5?0:clamp((f.end-5)/4,0,1)}});
+  obj('Set the first stone','Rain, Night, Fire, Sky.','Put the Rain Stone on the altar in front of you. Each stone opens the way to the next.');at(1,()=>say('Kan','Four altars. You could throw me off the edge instead. I float.'));when(()=>P.z<-23.5&&grounded,()=>checkpoint(0,-24.5));when(()=>P.z<-43&&grounded,()=>checkpoint(0,-44));when(()=>P.z<-64.6&&grounded,()=>checkpoint(0,-65.6));
+  L.exit=()=>f.end>10.5;return {x:0,z:2};
+}
+const setLevels=(t,sk,list)=>TEMPLES[t].levels=list.map(([name,b])=>({name,build(){skin(...sk);if(sk[0]==='sky')L.out=()=>1;return b()}}));
+setLevels(2,['night',{fog:0x05060f,hemi:.45,dens:.05}],[['The Unlit Hall',night1],['The Listening Floor',night2],['The Star Room',night3],['The Two Shadows',night4],['The Night Stone',night5]]);
+setLevels(3,['fire',{fog:0x1c0a05,hemi:1.3,dens:.03,embers:true}],[['The Kiln Gate',fire1],['The Swinging Hall',fire2],['The Counterweights',fire3],['The Furnace Floor',fire4],['The Fire Stone',fire5]]);
+setLevels(4,['sky',{fog:0x9cc4e0}],[['The Long Stair',sky1],['The Broken Bridge',sky2],['The Hall of Four Stones',sky3],['The Voice at the Door',sky4],['The Count of Days',sky5]]);
 
 /* ---------- menus ---------- */
 function togglePause(){if(!S.run||S.won||$('storyS').classList.contains('on'))return;S.paused=!S.paused;$('pauseS').classList.toggle('on',S.paused);
@@ -994,7 +1283,7 @@ function frame(now){requestAnimationFrame(frame);const raw=now-clock.last,dt=Mat
   if(tier===2)composer.render();else renderer.render(scene,camera)}
 loadSave();{const had=hasSave,keep=[run.t,run.l];loadLevel(had?keep[0]:0,had?keep[1]:0);if(!had){hasSave=false;try{localStorage.removeItem(SAVE)}catch(e){}}}
 $('card').style.opacity=0;drawTitle();requestAnimationFrame(frame);$('loadMsg').style.display='none';
-window.__jst={keys,inp,doAct,loadLevel,step:n=>{for(let i=0;i<n;i++){frameN++;update(1/30)}},S,P,get run(){return run},get L(){return L},get colliders(){return colliders},get inter(){return curInter},get grounded(){return grounded},tp:(x,z,y=0)=>{P.set(x,y,z);vel.set(0,0,0);grounded=true},setYaw:v=>{camYaw=v;lastDrag=S.time},setPitch:v=>camPitch=v,TEMPLES};
+window.__jst={keys,inp,doAct,loadLevel,step:n=>{for(let i=0;i<n;i++){frameN++;update(1/30)}},S,P,get run(){return run},get L(){return L},get colliders(){return colliders},get inter(){return curInter},get grounded(){return grounded},tp:(x,z,y=0)=>{P.set(x,y,z);vel.set(0,0,0);grounded=true},setYaw:v=>{camYaw=v;lastDrag=S.time},setPitch:v=>camPitch=v,hero,TEMPLES};
 
 </script>
 </body>

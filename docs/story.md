@@ -34,34 +34,34 @@ Theme: water you raise and lower. Clue: every lock is on the outside, and the al
 4. The Sluice Keeper's Room
 5. The Rain Stone
 
-## Temple 2: House of Night (next)
+## Temple 2: House of Night (built)
 
 Theme: darkness, a torch that burns down, and sound. Clue: the pages describe conversations with Kan that match yours word for word.
 
-1. The Unlit Hall: relight braziers before the torch dies.
-2. The Listening Floor: echoes tell safe tiles from hollow ones.
-3. The Star Room: turn a ceiling map until the constellations line up.
-4. The Two Shadows: place light so that shadows join into a bridge.
-5. The Night Stone: escape in the dark with only sound to follow.
+1. The Unlit Hall
+2. The Listening Floor
+3. The Star Room
+4. The Two Shadows
+5. The Night Stone
 
-## Temple 3: House of Fire
+## Temple 3: House of Fire (built)
 
-Theme: heat, blades and timing. Turn in the story: a page says outright that Kan is the prisoner. Kan stops pretending, and has a point: the sun really won't move until this ends one way or the other.
+Theme: heat, blades and timing. Turn in the story: a page says outright that Kan is the prisoner. Inés asks you to take the last stone anyway, because the House of Sky only opens from outside and only with fire. Kan stops pretending: the sun stays where it is until Kan is free or locked away.
 
-1. The Kiln Gate: carry fire from one brazier to the next.
-2. The Swinging Hall: pendulum blades over narrow walks.
-3. The Counterweights: weigh offerings to balance the doors.
-4. The Furnace Floor: tiles heat in a pattern you have to learn.
-5. The Fire Stone: take it anyway, because the last house will not open without it.
+1. The Kiln Gate
+2. The Swinging Hall
+3. The Counterweights
+4. The Furnace Floor
+5. The Fire Stone
 
-## Temple 4: House of Sky
+## Temple 4: House of Sky (built)
 
-Theme: everything learned so far, in the open air above the clouds. Inés is alive here, holding the door from the inside.
+Theme: everything learned so far, in the open air above the clouds. Inés is alive here, holding the door from the inside. She has lost enough memory that she doesn't recognise you.
 
-1. The Long Stair: wind that pushes you off your line.
-2. The Broken Bridge: moving platforms and mirrors together.
-3. The Hall of Four Stones: one room from each house, connected.
-4. The Woman at the Door: a puzzle worked from both sides with Inés.
-5. The Count of Days: set the four stones back in order while Kan tries to stop you, seal the idol, and run for the exit as the sun finally moves.
+1. The Long Stair
+2. The Broken Bridge
+3. The Hall of Four Stones
+4. The Voice at the Door: Inés reads you clues from her side, and gives you the Sky Stone.
+5. The Count of Days: set the four stones back in order (Rain, Night, Fire, Sky) while Kan bargains, then put the idol down.
 
-Ending: the first sunset in a very long time. You and Inés walk down in the dark, and neither of you minds.
+Ending: the sun finally sets, and it is the first night in a long while. You and Inés walk down in the dark, and neither of you minds. At the bottom she remembers where you used to sit in class.
