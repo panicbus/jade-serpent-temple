@@ -97,6 +97,9 @@ await check('the torch stays out of walls', await run(() => {
   }
   g.run.deaths = 0; return bad === 0;
 }));
+await check('walking sideways turns the camera gently', await run(() => {
+  const g = window.__jst; g.tp(-5, -10); g.setYaw(0); g.step(45); const r = []; g.inp.jx = 1; let a = g.yaw; for (let i = 0; i < 30; i++) g.step(1); g.inp.jx = 0; r.push(Math.abs(g.yaw - a)); g.step(20); return r[0] > 0.3 && r[0] < 1.2;
+}));
 await check('darts kill, respawn at the corridor', await run(() => { const g = window.__jst; g.tp(0, -26.5); g.step(70); const d = g.run.deaths === 1; g.step(60); return d && Math.abs(g.P.z + 21) < 0.5; }));
 await check('spike pit kills', await run(() => { const g = window.__jst; g.tp(0, -34); g.step(3); g.tp(0, -41); g.step(40); const d = g.run.deaths === 2; g.step(60); return d; }));
 await check('pillars open the calendar gate', await run(() => {
