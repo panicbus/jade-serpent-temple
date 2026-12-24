@@ -69,7 +69,7 @@ The camera drifts back behind you while you run forward, so you can play one-thu
 - A hint for every objective, written to nudge rather than solve.
 - Pages of a lost explorer's journal to find, most levels have one.
 - A running time and death count for each temple.
-- Bloom on torches and light beams. The game drops to simpler graphics by itself if frames run slow, and the pause menu has a manual setting.
+- Bloom on torches and light beams, and real sun shadows in the House of Sky. The game drops to simpler graphics by itself if frames run slow, and the pause menu has a manual setting.
 - Torchlight that flickers, dust in the air, ambient drips, and sounds for stone, darts and the boulder.
 - Nothing to download. Every texture is drawn in code when the page loads, and every sound is synthesized with WebAudio.
 
@@ -128,7 +128,7 @@ A level is one function that calls the kits (`hall`, `passage`, `stone`, `mover`
 | Jump strength and gravity | `JUMP`, `GRAV` | 6.7 m/s, 19 m/s² |
 | Boulder top speed and acceleration | `B.v=Math.min(...)` in `prologue()` | 5.15 m/s, 3.4 m/s² |
 | Dart volley period | `per` in `dartRow()` | 1.86 s |
-| Crumbling stone delay | `t>.75` in `stone()` | 0.75 s |
+| Crumbling stone delay | `t>1` in `stone()` | 1 s |
 | Depth that drowns you | `dp>1.2` in `water()` | 1.2 m |
 | How long the torch lasts | `torchBurn()` in `night1()` and `fire1()` | 12 s, 11 s |
 | Lava speed in The Fire Stone | `lava(...)` in `fire5()` | 0.55 m/s |
