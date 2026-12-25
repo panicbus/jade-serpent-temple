@@ -217,7 +217,7 @@ await run(() => {
   b.calm = w => b.until(() => w.c > 0.05 && w.c < 0.5);
   b.rings = r => { // wheels: 0 turns outer+middle, 1 middle+inner, 2 inner
     const W = g.L.inter.filter(i => /ring/.test(i.label)), n = [0, 0, 0], p = r.rs.map(q => q.p); n[0] = (8 - p[0] % 8) % 8; n[1] = (16 - (p[1] + n[0]) % 8) % 8; n[2] = (16 - (p[2] + n[1]) % 8) % 8;
-    W.forEach((w, i) => { if (n[i]) b.at(w.x, w.z + 0.8, n[i], 6); }); g.step(140); return r.done; };
+    W.forEach((w, i) => { if (n[i]) b.at(w.x, w.z + 0.8, n[i], 14); }); g.step(140); return r.done; };
   b.scale = s => { const k = s.its.length; let pick = 0; for (let m = 0; m < 1 << k; m++) if (s.its.reduce((a, q, i) => a + (m >> i & 1 ? q.n : 0), 0) === s.want) pick = m;
     s.its.forEach((q, i) => { if (pick >> i & 1) b.at(q.x, q.z + 0.8); }); g.step(60); return s.done; };
   b.out = () => { const l = [g.run.t, g.run.l].join(); for (let i = 0; i < 300 && !g.S.won; i++) { b.steer(0, -999); g.keys.KeyW = true; g.step(1); } g.keys.KeyW = false; return g.S.won && [g.run.t, g.run.l].join() === l; };
@@ -233,6 +233,14 @@ await level(2, 1, 'night 2: tapping finds a path over the listening floor', () =
   const path = []; for (let t = end; t; t = from.get(key(t))) path.unshift(t); b.go(path[0].x, -7.6); b.go(path[0].x, -8.6); b.use(1); const tapped = path[0].known; if (!path.every(t => b.go(t.x, t.z))) return false; b.go(end.x, -28); b.go(0, -30); return tapped && b.out(); });
 await level(2, 2, 'night 3: star rings, darts and gaps', () => { const g = window.__jst, b = window.bot; b.go(0, -7); if (!b.rings(g.S.f.rings)) return false; g.step(90); g.tp(0, -30.4); let ok = false;
   for (let k = 0; k < 10 && !ok; k++) { const d0 = g.run.deaths, dart = ph => b.until(() => { const t = (g.S.time + ph) % 2; return t > 0.8 && t < 1; }), leg = (...a) => g.run.deaths === d0 && b.go(...a); leg(0, -31); dart(0); leg(0, -33); leg(0, -36.5, { jump: true }); dart(0.7); leg(0, -38.8); leg(0, -42.3, { jump: true }); dart(1.3); ok = leg(0, -45); if (!ok) g.step(90); } return ok && b.out(); });
+await check('night 3: holding E turns the rings one step, and the wheel stops with them', await run(() => {
+  const g = window.__jst, b = window.bot; b.load(2, 2); const r = g.S.f.rings, w = g.L.inter.find(i => /outer/.test(i.label)), spin = []; g.tp(w.x, w.z + 0.8); g.step(3);
+  g.L.root.traverse(o => { if (o.geometry?.type === 'TorusGeometry' && Math.abs(o.geometry.parameters.radius - 0.42) < 0.001) spin.push(o.parent); }); const at = () => spin.map(o => o.rotation.z).join(), p = r.rs[0].p;
+  for (let i = 0; i < 40; i++) { dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', repeat: i > 0 })); g.step(1); } dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyE' }));
+  const one = r.rs[0].p === (p + 1) % 8; g.step(20); g.doAct(); const start = at(); g.step(5); g.doAct(); g.step(3); const moving = at() !== start; let ring = 0, wheel = 0;
+  for (let i = 1; i < 60; i++) { const a = at(), q = r.rs[0].g.rotation.y; g.step(1); if (r.rs[0].g.rotation.y !== q) ring = i; if (at() !== a) wheel = i; }
+  return spin.length === 3 && one && moving && r.rs[0].p === (p + 2) % 8 && ring > 0 && Math.abs(ring - wheel) <= 1;
+}));
 await level(2, 3, 'night 4: bells and swapping slabs', () => { const g = window.__jst, b = window.bot, j = { jump: true, near: 0.4 }; b.go(-1.6, -7); b.use(1); b.go(0, -8.4); if (!b.path([[0, -11.5], [0.2, -15]], j)) return false; b.use(1); if (!b.path([[0.6, -18.7], [0, -22.2]], j)) return false; b.use(1); if (!b.path([[-0.5, -25.9], [0, -29.4]], j)) return false; b.go(0, -31); if (!b.phase(g.S.f.cyc, [[0, -33.6], [1, -36.3], [0, -39], [-1, -41.7], [0, -44.4]])) return false; return b.go(0, -47.2, j) && b.out(); });
 await level(2, 4, 'night 5: outrun the bats', () => { const g = window.__jst, b = window.bot; b.go(0, -10.4); b.use(1, 3); const d = g.run.deaths; b.until(() => g.run.deaths > d, 900); const caught = g.run.deaths > d; g.step(60); b.go(0, -16); const j = new Set([2, 5, 8]);
   for (const [i, [x, z]] of g.S.f.pts.entries()) { if (j.has(i)) { b.go(x, z + 1.9, { near: 0.4 }); if (!b.go(x, z - 1.6, { jump: true, near: 0.5 })) return false; } else if (i < 10 && !b.go(x, z - 0.6, { near: 0.4 })) return false; } return caught && b.out(); });

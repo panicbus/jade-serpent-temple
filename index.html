@@ -439,11 +439,12 @@ function water(x0,x1,z0,z1,y,rate=.5,hot=false){
       if(w.in()){const dp=w.y-P.y;if(dp>.25)wading=Math.max(wading,dp);if(dp>.1&&!w.wet&&vel.y<-2)sfx.splash();w.wet=dp>.1;if(dp>1.2)die('The water closed over you.')}}});
   return w;
 }
-function wheel(x,y,z,ry,label,ok,use){
+/* turn is how far one use spins the wheel, in dur seconds. Uses while it is still spinning are ignored */
+function wheel(x,y,z,ry,label,ok,use,turn=Math.PI,dur=1){
   const g=add(new THREE.Group(),x,y,z);g.rotation.y=ry;const st=mesh(new THREE.CylinderGeometry(.16,.26,1,10),M.dark);st.position.y=.5;g.add(st);
   const r=new THREE.Group();r.position.set(0,1.15,.12);g.add(r);r.add(mesh(new THREE.TorusGeometry(.42,.05,8,28),M.bronze));for(let i=0;i<4;i++){const s=mesh(new THREE.CylinderGeometry(.03,.03,1.1,6),M.bronze);s.rotation.z=i*Math.PI/4;r.add(s)}r.add(mesh(new THREE.SphereGeometry(.1,10,8),M.jade));
-  colBox(x-.3,x+.3,y,y+1.5,z-.3,z+.3,g);let a=0;ent({update(dt){if(a>0){const s=Math.min(a,dt*3);a-=s;r.rotation.z-=s;grinding=Math.max(grinding,.3)}}});
-  L.inter.push({x,y,z,r:1.6,label,ok,use(){a+=Math.PI;sfx.lever();use()}});
+  colBox(x-.3,x+.3,y,y+1.5,z-.3,z+.3,g);let a=0;ent({update(dt){if(a>0){const s=Math.min(a,dt*turn/dur);a-=s;r.rotation.z-=s;grinding=Math.max(grinding,.3)}}});
+  L.inter.push({x,y,z,r:1.6,label,ok,use(){if(a>0||use()===false)return;a=turn;sfx.lever()}});
 }
 function stela(x,z,s,gl,n,y=0){const mats=Array(6).fill(M.dark);mats[s>0?0:1]=MS({map:stelaTex(gl,n),roughness:.85});
   const m=add(mesh(new THREE.BoxGeometry(.4,3,1.5),mats),x,y+1.5,z);solids.push(m);colBox(x-.2,x+.2,y,y+3,z-.75,z+.75,m)}
@@ -562,7 +563,7 @@ function starRings({x=0,z,wheels,links=[[0,1],[1,2],[2]],onDone}){
   if(rs.every(r=>r.p===rs[0].p))rs[0].p=rs[0].p%7+1,rs[0].rot=rs[0].g.rotation.y=-rs[0].p*Math.PI/4;
   add(mesh(new THREE.BoxGeometry(.3,.03,1.5),M.starGold),x,.03,z-5.7);for(const s of [-1,1])add(mesh(new THREE.OctahedronGeometry(.2),M.starGold),x+s*.5,.2,z-5.4);
   const e=ent({done:false,rs,update(dt){let mv=false;for(const r of rs){const d=r.rot-r.g.rotation.y;if(Math.abs(d)>.001){mv=true;r.g.rotation.y+=Math.sign(d)*Math.min(Math.abs(d),dt*2);grinding=Math.max(grinding,.35)}}if(!e.done&&!mv&&rs.every(r=>r.p%8===0)){e.done=true;sfx.chime();onDone()}}});
-  const nm=['the outer and middle rings','the middle and inner rings','the inner ring'];wheels.forEach(([wx,wz],i)=>wheel(wx,0,wz,0,'Turn '+nm[i],()=>!e.done,()=>links[i].forEach(k=>{rs[k].p=(rs[k].p+1)%8;rs[k].rot-=Math.PI/4})));return e;
+  const nm=['the outer and middle rings','the middle and inner rings','the inner ring'];wheels.forEach(([wx,wz],i)=>wheel(wx,0,wz,0,'Turn '+nm[i],()=>!e.done,()=>{if(rs.some(r=>Math.abs(r.rot-r.g.rotation.y)>.001))return false;links[i].forEach(k=>{rs[k].p=(rs[k].p+1)%8;rs[k].rot-=Math.PI/4})},Math.PI/2,Math.PI/8));return e; /* the wheel and the rings start and stop together */
 }
 /* two sets of slabs, only one solid at a time. mode 'bell': struck by hand; a number: seconds per phase */
 function phases(mode,y=0,pale=M.phaseA){
@@ -770,7 +771,8 @@ function onUp(e){for(const t of e.changedTouches||[e]){const id=t.identifier??'m
 canvas.addEventListener('touchstart',onDown,{passive:true});addEventListener('touchmove',onMove,{passive:false});addEventListener('touchend',onUp);addEventListener('touchcancel',onUp);
 let mouseDown=false;canvas.addEventListener('mousedown',e=>{mouseDown=true;camLast={x:e.clientX,y:e.clientY}});addEventListener('mouseup',()=>mouseDown=false);
 addEventListener('mousemove',e=>{if(!mouseDown)return;camYaw-=(e.clientX-camLast.x)*.005;camPitch=clamp(camPitch+(e.clientY-camLast.y)*.004,-.15,1.05);camLast={x:e.clientX,y:e.clientY};lastDrag=S.time});
-addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){inp.jump=true;e.preventDefault()}if(e.code==='KeyE')doAct();if(e.code==='Escape')togglePause()});
+addEventListener('keydown',e=>{if(e.code==='Space')e.preventDefault();if(e.repeat)return; /* a held key counts once */
+  keys[e.code]=true;if(e.code==='Space')inp.jump=true;if(e.code==='KeyE')doAct();if(e.code==='Escape')togglePause()});
 addEventListener('keyup',e=>keys[e.code]=false);
 const press=(el,fn)=>{el.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();fn()},{passive:false});el.addEventListener('mousedown',e=>{e.stopPropagation();fn()})};
 press($('jumpB'),()=>inp.jump=true);press($('actB'),doAct);
